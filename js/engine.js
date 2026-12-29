@@ -5,6 +5,7 @@
 (function (global) {
   function createGameEngine(canvas, config, map, callbacks) {
     const renderer = global.createRenderer(canvas, config);
+    const player = global.createPlayer(config, map);
     const keys = new Set();
 
     const state = {
@@ -14,6 +15,7 @@
       fps: 60,
       currentZone: "MAIN LOBBY",
       camera: { x: 0, y: 0, targetX: 0, targetY: 0 },
+      player: player.data,
     };
 
     let rafId = null;
@@ -32,40 +34,27 @@
     function updateCamera(dt) {
       if (state.mode !== "playing") return;
 
-      const speed = config.camera.panSpeed;
-      let dx = 0;
-      let dy = 0;
-
-      if (keys.has("KeyA") || keys.has("ArrowLeft")) dx -= 1;
-      if (keys.has("KeyD") || keys.has("ArrowRight")) dx += 1;
-      if (keys.has("KeyW") || keys.has("ArrowUp")) dy -= 1;
-      if (keys.has("KeyS") || keys.has("ArrowDown")) dy += 1;
-
-      if (dx !== 0 && dy !== 0) {
-        const inv = 1 / Math.SQRT2;
-        dx *= inv;
-        dy *= inv;
-      }
+      // Subtle camera follow centered around the player inside the 1280x720 map
+      const offsetX = (player.data.x - config.canvas.width / 2) * 0.14;
+      const offsetY = (player.data.y - config.canvas.height / 2) * 0.14;
 
       state.camera.targetX = clamp(
-        state.camera.targetX + dx * speed * dt,
-        -config.camera.maxOffsetX,
-        config.camera.maxOffsetX
+        offsetX,
+        -config.camera.maxOffsetX * 0.45,
+        config.camera.maxOffsetX * 0.45
       );
       state.camera.targetY = clamp(
-        state.camera.targetY + dy * speed * dt,
-        -config.camera.maxOffsetY,
-        config.camera.maxOffsetY
+        offsetY,
+        -config.camera.maxOffsetY * 0.45,
+        config.camera.maxOffsetY * 0.45
       );
 
       const lerp = 1 - Math.exp(-config.camera.smoothing * dt);
       state.camera.x += (state.camera.targetX - state.camera.x) * lerp;
       state.camera.y += (state.camera.targetY - state.camera.y) * lerp;
 
-      // Update active zone readout from camera center
-      const centerX = config.canvas.width / 2 + state.camera.x;
-      const centerY = config.canvas.height / 2 + state.camera.y;
-      const zone = map.getZoneAt(centerX, centerY);
+      // Update active zone readout from player position
+      const zone = map.getZoneAt(player.data.x, player.data.y);
       if (zone && zone.name !== state.currentZone) {
         state.currentZone = zone.name;
         callbacks.onZoneChange?.(zone.name);
@@ -84,6 +73,9 @@
 
       if (state.mode !== "paused") {
         state.elapsed += dt;
+        if (state.mode === "playing") {
+          player.update(dt, keys);
+        }
         updateCamera(dt);
       }
 
@@ -119,6 +111,7 @@
     }
 
     function resetView() {
+      player.reset();
       state.camera.targetX = 0;
       state.camera.targetY = 0;
       state.camera.x = 0;
@@ -140,6 +133,8 @@
         state.debug = !state.debug;
       } else if (e.code === "Enter" && state.mode === "title") {
         start();
+      } else if ((e.code === "KeyE" || e.code === "Space") && state.mode === "playing") {
+        player.triggerInteract();
       } else if (e.code === "Escape" || e.code === "KeyP") {
         if (state.mode === "playing") pause();
         else if (state.mode === "paused") resume();

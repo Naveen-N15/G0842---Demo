@@ -578,6 +578,129 @@
       ctx.restore();
     }
 
+    function drawPlayer(p) {
+      if (!p) return;
+
+      // Subtle sound/footstep ripples when walking or running
+      for (const s of p.footsteps) {
+        const t = 1 - s.life / s.maxLife;
+        const alpha = (1 - t) * (s.running ? 0.36 : 0.2);
+        ctx.save();
+        ctx.strokeStyle = s.running
+          ? `rgba(232, 184, 75, ${alpha})`
+          : `rgba(148, 163, 184, ${alpha})`;
+        ctx.lineWidth = s.running ? 1.8 : 1.2;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r * (0.5 + t * 0.9), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Animation parameters based on state
+      const t = p.animTime;
+      const isMoving = p.state === "walking" || p.state === "running";
+      const isRunning = p.state === "running";
+      const isInteracting = p.state === "interacting";
+
+      const strideFreq = isRunning ? 14 : 8.5;
+      const stride = isMoving ? Math.sin(t * strideFreq) * (isRunning ? 7 : 4.5) : 0;
+      const sway = isMoving ? Math.cos(t * strideFreq) * (isRunning ? 2.5 : 1.5) : 0;
+      const breath = !isMoving ? Math.sin(t * 2.6) * 0.8 : 0;
+
+      // Ground shadow
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+      ctx.beginPath();
+      ctx.ellipse(p.x + 2, p.y + 5, p.r * 0.95, p.r * 0.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Interaction pulse ring around character
+      if (isInteracting) {
+        const prog = 1 - p.interactTimer / p.interactDuration;
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - prog) * 0.85})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + 4 + prog * 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Stealth operative body (top-down with shoulders, head, visor, hands)
+      ctx.save();
+      ctx.translate(p.x, p.y + breath * 0.5);
+      ctx.rotate(p.angle);
+
+      // Subtle forward flashlight/visor cone
+      const coneGrad = ctx.createRadialGradient(10, 0, 2, 10, 0, isRunning ? 78 : 64);
+      coneGrad.addColorStop(0, "rgba(56, 189, 248, 0.16)");
+      coneGrad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = coneGrad;
+      ctx.beginPath();
+      ctx.moveTo(6, 0);
+      ctx.arc(6, 0, isRunning ? 78 : 64, -0.45, 0.45);
+      ctx.closePath();
+      ctx.fill();
+
+      // Animated boots/feet
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.ellipse(stride, -7, 5, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(-stride, 7, 5, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shoulders / stealth suit torso
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = isRunning ? "#e8b84b" : "#475569";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(-1, sway * 0.4, 9 + breath * 0.3, 12.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Animated arms / reaching hand during interaction
+      const reach = isInteracting ? Math.sin((1 - p.interactTimer / p.interactDuration) * Math.PI) * 9 : 0;
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.arc(4 - stride * 0.45 + reach, -10.5, 3.4, 0, Math.PI * 2);
+      ctx.arc(4 + stride * 0.45, 10.5, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head / hood
+      ctx.fillStyle = "#0b1120";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(2, 0, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing stealth visor
+      ctx.fillStyle = isInteracting ? "#e8b84b" : "#38bdf8";
+      ctx.fillRect(6.5, -4.5, 3, 9);
+      ctx.restore();
+
+      // Contextual interact prompt above player
+      if (p.nearbyTarget && !isInteracting) {
+        const label = `[E] ${p.nearbyTarget.label}`;
+        ctx.save();
+        ctx.font = "700 10px Consolas, monospace";
+        const tw = ctx.measureText(label).width + 14;
+        const bx = p.x - tw / 2;
+        const by = p.y - p.r - 28;
+        ctx.fillStyle = "rgba(8, 13, 22, 0.88)";
+        ctx.fillRect(bx, by, tw, 18);
+        ctx.strokeStyle = "rgba(232, 184, 75, 0.7)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, by, tw, 18);
+        ctx.fillStyle = "#f7d98b";
+        ctx.textAlign = "center";
+        ctx.fillText(label, p.x, by + 12);
+        ctx.restore();
+      }
+    }
+
     function render(map, state, dt) {
       updateDust(dt);
 
@@ -590,6 +713,7 @@
       drawProps(map, state.elapsed);
       drawCameras(map, state.elapsed);
       drawLasers(map, state.elapsed);
+      drawPlayer(state.player);
       drawWalls(map);
       drawDoors(map, state.elapsed);
       drawSecurityPanels(map, state.elapsed);
