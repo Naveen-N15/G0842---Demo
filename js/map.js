@@ -57,7 +57,21 @@
 
     // Vault & interior security doors
     const doors = [
-      { id: "vault-main", x: T * 15, y: T * 5.38, w: T * 3, h: 28, kind: "vault", locked: true },
+      {
+        id: "vault-main",
+        x: T * 15,
+        baseX: T * 15,
+        y: T * 5.38,
+        w: T * 3,
+        h: 28,
+        kind: "vault",
+        locked: true,
+        state: "locked", // 'locked' | 'unlocking' | 'opening' | 'open' | 'closing'
+        unlockProgress: 0,
+        unlockDuration: 1.6,
+        openProgress: 0,
+        wheelAngle: 0,
+      },
       { id: "sec-door", x: T * 8.2, y: T * 5.65, w: T * 1.6, h: 16, kind: "security", locked: false },
       { id: "office-door", x: T * 23.4, y: T * 5.65, w: T * 1.6, h: 16, kind: "security", locked: false },
     ];

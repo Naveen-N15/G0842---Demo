@@ -322,12 +322,24 @@
     function drawDoors(map, elapsed) {
       for (const d of map.doors) {
         if (d.kind === "vault") {
+          const baseX = d.baseX ?? d.x;
+
+          // Recessed floor rail / doorway threshold showing where the vault slides
+          ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+          ctx.fillRect(baseX, d.y + 4, d.w, d.h - 8);
+          ctx.strokeStyle = d.state === "open"
+            ? "rgba(34, 197, 94, 0.55)"
+            : "rgba(232, 184, 75, 0.35)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(baseX, d.y + 4, d.w, d.h - 8);
+
           const cx = d.x + d.w / 2;
           const cy = d.y + d.h / 2;
 
+          // Sliding heavy steel vault door slab
           ctx.fillStyle = "#334155";
           ctx.fillRect(d.x, d.y, d.w, d.h);
-          ctx.strokeStyle = "#94a3b8";
+          ctx.strokeStyle = d.state === "open" ? "#22c55e" : "#94a3b8";
           ctx.lineWidth = 2;
           ctx.strokeRect(d.x, d.y, d.w, d.h);
 
@@ -337,8 +349,10 @@
             ctx.fillRect(d.x + 12 + i * 26, d.y + d.h - 10, 12, 4);
           }
 
+          // Spinning circular lock wheel
           ctx.save();
           ctx.translate(cx, cy);
+          ctx.rotate(d.wheelAngle || 0);
           ctx.fillStyle = "#1e293b";
           ctx.beginPath();
           ctx.arc(0, 0, 18, 0, Math.PI * 2);
@@ -347,12 +361,45 @@
           ctx.lineWidth = 2.5;
           ctx.stroke();
 
-          const ledOn = Math.sin(elapsed * 3.0) > -0.2;
-          ctx.fillStyle = d.locked ? (ledOn ? "#ef4444" : "#7f1d1d") : "#22c55e";
+          // Wheel spokes
+          ctx.strokeStyle = "rgba(232, 184, 75, 0.7)";
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
+            ctx.lineTo(Math.cos(a) * 16, Math.sin(a) * 16);
+            ctx.stroke();
+          }
+
+          // Status LED in hub
+          const ledOn = Math.sin(elapsed * 3.5) > -0.2;
+          let ledColor = "#ef4444";
+          if (d.state === "open") ledColor = "#22c55e";
+          else if (d.state === "unlocking" || d.state === "opening" || d.state === "closing") {
+            ledColor = ledOn ? "#e8b84b" : "#92400e";
+          } else {
+            ledColor = ledOn ? "#ef4444" : "#7f1d1d";
+          }
+          ctx.fillStyle = ledColor;
           ctx.beginPath();
           ctx.arc(0, 0, 5, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
+
+          // Unlocking progress bar above doorway
+          if (d.state === "unlocking") {
+            const barW = d.w - 16;
+            const bx = baseX + 8;
+            const by = d.y - 14;
+            ctx.fillStyle = "rgba(7, 11, 18, 0.9)";
+            ctx.fillRect(bx, by, barW, 8);
+            ctx.fillStyle = "#e8b84b";
+            ctx.fillRect(bx + 1, by + 1, (barW - 2) * d.unlockProgress, 6);
+            ctx.strokeStyle = "rgba(232, 184, 75, 0.8)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx, by, barW, 8);
+          }
         } else {
           // Interior security sliding door frame
           ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
@@ -701,6 +748,36 @@
       }
     }
 
+    function drawStatusMessage(message) {
+      if (!message) return;
+      const alpha = Math.min(1, message.timer / 0.45);
+      const colors = {
+        gold: { border: "#e8b84b", text: "#f7d98b", bg: "rgba(18, 16, 10, 0.9)" },
+        safe: { border: "#22c55e", text: "#86efac", bg: "rgba(10, 22, 16, 0.9)" },
+        warn: { border: "#ef4444", text: "#fca5a5", bg: "rgba(24, 12, 12, 0.9)" },
+        info: { border: "#38bdf8", text: "#bae6fd", bg: "rgba(10, 18, 28, 0.9)" },
+      };
+      const palette = colors[message.tone] || colors.gold;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = "700 13px Consolas, monospace";
+      const tw = ctx.measureText(message.text).width + 36;
+      const bx = (LW - tw) / 2;
+      const by = 22;
+
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(bx, by, tw, 34);
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, by, tw, 34);
+
+      ctx.fillStyle = palette.text;
+      ctx.textAlign = "center";
+      ctx.fillText(message.text, LW / 2, by + 21);
+      ctx.restore();
+    }
+
     function render(map, state, dt) {
       updateDust(dt);
 
@@ -721,6 +798,7 @@
       ctx.restore();
 
       drawLightingAndAtmosphere(map, state.elapsed);
+      drawStatusMessage(state.message);
 
       if (state.debug) {
         drawDebugOverlay(state, map);

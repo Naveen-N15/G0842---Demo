@@ -38,11 +38,27 @@
 
     function findNearbyTarget() {
       let best = null;
-      let bestDist = 56;
+      let bestDist = 64;
+
+      // Check vault door directly so player can press E anywhere in front of it
+      const vd = map.vaultDoor;
+      const vdCx = (vd.baseX ?? vd.x) + vd.w / 2;
+      const vdCy = vd.y + vd.h / 2;
+      const vdDist = Math.hypot(player.x - vdCx, player.y - vdCy);
+      if (vdDist < 92) {
+        const prompt =
+          vd.state === "locked"
+            ? "UNLOCK VAULT"
+            : vd.state === "open"
+              ? "CLOSE VAULT"
+              : "VAULT BUSY";
+        best = { x: vdCx, y: vdCy, label: prompt, type: "vault", ref: vd };
+        bestDist = vdDist;
+      }
 
       for (const p of map.securityPanels) {
         const d = Math.hypot(player.x - p.x, player.y - p.y);
-        if (d < bestDist) {
+        if (d < 56 && d < bestDist) {
           bestDist = d;
           best = { x: p.x, y: p.y, label: p.label, type: "panel", ref: p };
         }
@@ -52,17 +68,21 @@
       const csCx = cs.x + cs.w / 2;
       const csCy = cs.y + cs.h / 2;
       const csDist = Math.hypot(player.x - csCx, player.y - csCy);
-      if (csDist < 95 && csDist < bestDist + 40) {
+      if (csDist < 95 && csDist < bestDist + 20) {
         best = { x: csCx, y: csCy, label: "CONTROL SYSTEM", type: "console", ref: cs };
       }
 
       return best;
     }
 
-    function triggerInteract() {
+    function triggerInteract(onInteract) {
       if (player.interactTimer > 0) return;
       player.interactTimer = player.interactDuration;
       player.state = "interacting";
+      const target = findNearbyTarget();
+      if (target && onInteract) {
+        onInteract(target);
+      }
     }
 
     // Move with axis-separated collision so the player slides cleanly along walls

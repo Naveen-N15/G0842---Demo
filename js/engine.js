@@ -16,7 +16,79 @@
       currentZone: "MAIN LOBBY",
       camera: { x: 0, y: 0, targetX: 0, targetY: 0 },
       player: player.data,
+      message: null, // { text, tone: 'info' | 'gold' | 'safe' | 'warn', timer, duration }
     };
+
+    function showMessage(text, tone = "gold", duration = 2.6) {
+      state.message = { text, tone, timer: duration, duration };
+    }
+
+    function setVaultPanelStatus(status) {
+      const panel = map.securityPanels.find((p) => p.id === "panel-vault");
+      if (panel) panel.status = status;
+    }
+
+    function handleInteract(target) {
+      const vd = map.vaultDoor;
+
+      if (target.type === "vault" || (target.type === "panel" && target.ref.id === "panel-vault")) {
+        if (vd.state === "locked") {
+          vd.state = "unlocking";
+          vd.unlockProgress = 0;
+          setVaultPanelStatus("standby");
+          showMessage("VAULT UNLOCKING... STAND BY", "gold", 1.8);
+        } else if (vd.state === "open") {
+          vd.state = "closing";
+          vd.locked = true;
+          setVaultPanelStatus("locked");
+          showMessage("SEALING VAULT DOOR...", "warn", 1.8);
+        } else {
+          showMessage("VAULT MECHANISM IN MOTION", "info", 1.2);
+        }
+        return;
+      }
+
+      if (target.type === "console") {
+        showMessage("SECURITY CONSOLE ACCESSED — VAULT LINK READY", "info", 2.4);
+      } else if (target.type === "panel") {
+        showMessage(`${target.label} CHECKED — STATUS: ${target.ref.status.toUpperCase()}`, "info", 2.0);
+      }
+    }
+
+    function updateVaultDoor(dt) {
+      const vd = map.vaultDoor;
+      const slideDistance = vd.w - 14;
+
+      if (vd.state === "unlocking") {
+        vd.unlockProgress = Math.min(1, vd.unlockProgress + dt / vd.unlockDuration);
+        vd.wheelAngle += dt * 4.5;
+        if (vd.unlockProgress >= 1) {
+          vd.state = "opening";
+          showMessage("LOCK RELEASED — OPENING VAULT", "safe", 2.0);
+        }
+      } else if (vd.state === "opening") {
+        vd.openProgress = Math.min(1, vd.openProgress + dt * 0.95);
+        vd.x = vd.baseX + slideDistance * vd.openProgress;
+        vd.wheelAngle += dt * 2.0;
+        if (vd.openProgress >= 1) {
+          vd.state = "open";
+          vd.locked = false;
+          setVaultPanelStatus("online");
+          showMessage("VAULT DOOR OPEN — ACCESS GRANTED", "safe", 2.8);
+        }
+      } else if (vd.state === "closing") {
+        vd.openProgress = Math.max(0, vd.openProgress - dt * 1.1);
+        vd.x = vd.baseX + slideDistance * vd.openProgress;
+        vd.wheelAngle -= dt * 3.0;
+        if (vd.openProgress <= 0) {
+          vd.state = "locked";
+          vd.x = vd.baseX;
+          vd.unlockProgress = 0;
+          setVaultPanelStatus("locked");
+          showMessage("VAULT DOOR SEALED", "gold", 2.2);
+        }
+      }
+    }
 
     let rafId = null;
     let lastTimestamp = 0;
@@ -73,6 +145,11 @@
 
       if (state.mode !== "paused") {
         state.elapsed += dt;
+        updateVaultDoor(dt);
+        if (state.message) {
+          state.message.timer -= dt;
+          if (state.message.timer <= 0) state.message = null;
+        }
         if (state.mode === "playing") {
           player.update(dt, keys);
         }
@@ -112,6 +189,15 @@
 
     function resetView() {
       player.reset();
+      const vd = map.vaultDoor;
+      vd.state = "locked";
+      vd.locked = true;
+      vd.openProgress = 0;
+      vd.unlockProgress = 0;
+      vd.x = vd.baseX;
+      vd.wheelAngle = 0;
+      setVaultPanelStatus("locked");
+      state.message = null;
       state.camera.targetX = 0;
       state.camera.targetY = 0;
       state.camera.x = 0;
@@ -134,7 +220,7 @@
       } else if (e.code === "Enter" && state.mode === "title") {
         start();
       } else if ((e.code === "KeyE" || e.code === "Space") && state.mode === "playing") {
-        player.triggerInteract();
+        player.triggerInteract(handleInteract);
       } else if (e.code === "Escape" || e.code === "KeyP") {
         if (state.mode === "playing") pause();
         else if (state.mode === "paused") resume();
