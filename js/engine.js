@@ -10,6 +10,7 @@
 
     const state = {
       mode: "title", // 'title' | 'playing' | 'paused'
+      level: 1,
       elapsed: 0,
       debug: false,
       fps: 60,
@@ -17,6 +18,10 @@
       camera: { x: 0, y: 0, targetX: 0, targetY: 0 },
       player: player.data,
       message: null, // { text, tone: 'info' | 'gold' | 'safe' | 'warn', timer, duration }
+      tutorial: {
+        step: 1, // 1: Move, 2: Approach, 3: Wait for green, 4: Press E, 5: Done
+        hasMoved: false,
+      },
       security: {
         lockDuration: 7.0,
         windowDuration: 3.5,
@@ -436,6 +441,7 @@
           player.update(dt, keys);
           updateLasers();
           updateCameraDetection(dt);
+          updateTutorial();
         } else {
           updateLasers();
         }
@@ -461,7 +467,81 @@
       callbacks.onModeChange?.(nextMode);
     }
 
+    function applyLevelConfig(levelNum) {
+      state.level = levelNum;
+      if (levelNum === 1) {
+        // Beginner-friendly tutorial timings & pre-synced switches
+        state.security.lockDuration = 5.5;
+        state.security.windowDuration = 5.0;
+        state.resources.tokens = 3;
+        state.resources.switchActivations = 3;
+        state.resources.attempts = 5;
+        state.switches.secTerminal = true;
+        state.switches.controlConsole = true;
+        state.switches.powerSwitch = true;
+        for (const p of map.securityPanels) {
+          if (p.id === "panel-sec" || p.id === "panel-office") {
+            p.active = true;
+            p.status = "online";
+          }
+        }
+        state.tutorial.step = 1;
+        state.tutorial.hasMoved = false;
+      } else {
+        state.security.lockDuration = levelNum === 2 ? 7.0 : 8.0;
+        state.security.windowDuration = levelNum === 2 ? 3.5 : 2.8;
+        state.resources.tokens = 2;
+        state.resources.switchActivations = 3;
+        state.resources.attempts = 3;
+        state.switches.secTerminal = false;
+        state.switches.controlConsole = false;
+        state.switches.powerSwitch = false;
+        for (const p of map.securityPanels) {
+          p.active = false;
+          p.status = p.id === "panel-sec" || p.id === "panel-office" ? "standby" : "locked";
+        }
+      }
+      state.security.phase = "locked";
+      state.security.windowOpen = false;
+      state.security.remaining = state.security.lockDuration;
+      notifyResources();
+    }
+
+    function updateTutorial() {
+      if (state.level !== 1 || state.mode !== "playing") return;
+      const tut = state.tutorial;
+      const vd = map.vaultDoor;
+
+      if (vd.state === "open" || vd.state === "opening") {
+        tut.step = 5;
+        return;
+      }
+      if (player.data.state === "walking" || player.data.state === "running") {
+        tut.hasMoved = true;
+      }
+      if (!tut.hasMoved) {
+        tut.step = 1;
+        return;
+      }
+      const dist = Math.hypot(
+        player.data.x - ((vd.baseX ?? vd.x) + vd.w / 2),
+        player.data.y - (vd.y + vd.h / 2)
+      );
+      if (dist > 110) {
+        tut.step = 2;
+      } else if (!state.security.windowOpen) {
+        tut.step = 3;
+      } else {
+        tut.step = 4;
+      }
+    }
+
+    function setLevel(levelNum) {
+      applyLevelConfig(levelNum);
+    }
+
     function start() {
+      applyLevelConfig(state.level);
       setMode("playing");
     }
 
@@ -491,10 +571,7 @@
         if (p.id === "panel-sec" || p.id === "panel-office") p.status = "standby";
         else p.status = "locked";
       }
-      state.resources.tokens = 2;
-      state.resources.switchActivations = 3;
-      state.resources.attempts = 3;
-      notifyResources();
+      applyLevelConfig(state.level);
       state.security.alarmActive = false;
       state.security.alarmTimer = 0;
       callbacks.onAlarmChange?.(false);
@@ -550,7 +627,7 @@
       window.removeEventListener("keyup", handleKeyUp);
     }
 
-    return { init, destroy, start, pause, resume, resetView, state };
+    return { init, destroy, start, pause, resume, resetView, setLevel, state };
   }
 
   global.createGameEngine = createGameEngine;

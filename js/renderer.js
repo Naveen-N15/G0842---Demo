@@ -951,6 +951,36 @@
       ctx.restore();
     }
 
+    function drawTutorialBanner(state) {
+      if (state.level !== 1 || state.mode !== "playing" || !state.tutorial) return;
+      const tips = {
+        1: "TUTORIAL 1/4 — Move using WASD or Arrow Keys (hold Shift to run)",
+        2: "TUTORIAL 2/4 — Walk up the crimson carpet to the Vault Door",
+        3: "TUTORIAL 3/4 — Watch the Security Reset Timer & wait for GREEN",
+        4: "TUTORIAL 4/4 — Window OPEN! Press [E] now to unlock the Vault!",
+        5: "TUTORIAL COMPLETE — Vault unlocked! Walk inside to explore.",
+      };
+      const text = tips[state.tutorial.step] || tips[1];
+      const isHighlight = state.tutorial.step === 4 || state.tutorial.step === 5;
+
+      ctx.save();
+      ctx.font = "700 12px Consolas, monospace";
+      const tw = ctx.measureText(text).width + 32;
+      const bx = (LW - tw) / 2;
+      const by = LH - 46;
+
+      ctx.fillStyle = isHighlight ? "rgba(10, 26, 18, 0.92)" : "rgba(10, 16, 28, 0.9)";
+      ctx.fillRect(bx, by, tw, 28);
+      ctx.strokeStyle = isHighlight ? "#22c55e" : "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, by, tw, 28);
+
+      ctx.fillStyle = isHighlight ? "#86efac" : "#bae6fd";
+      ctx.textAlign = "center";
+      ctx.fillText(text, LW / 2, by + 18);
+      ctx.restore();
+    }
+
     function drawObjectivesHud(state, map) {
       if (!state.switches) return;
       const items = [
@@ -1029,6 +1059,7 @@
         drawStealthHud(state.security);
         drawSecurityTimerHud(state.security);
         drawObjectivesHud(state, map);
+        drawTutorialBanner(state);
       }
       drawStatusMessage(state.message);
 

@@ -146,6 +146,7 @@
         const num = String(card.dataset.level).padStart(2, "0");
         const name = card.dataset.name;
         selectedLevel = { num, name };
+        engine.setLevel(Number(card.dataset.level));
         hudLevel.textContent = num;
         selectedLevelBadge.textContent = `SELECTED: ${num} — ${name}`;
       });
