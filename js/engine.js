@@ -43,6 +43,7 @@
         tokens: 2,
         switchActivations: 3,
         attempts: 3,
+        health: 100,
       },
     };
 
@@ -242,7 +243,9 @@
 
       if (tripped) {
         if (!sec.alarmActive) {
-          showMessage("LASER TRIPPED — SECURITY BREACH!", "warn", 2.8);
+          state.resources.health = Math.max(0, state.resources.health - 20);
+          notifyResources();
+          showMessage("LASER TRIPPED — SECURITY BREACH! (-20 HP)", "warn", 2.8);
         }
         sec.alarmActive = true;
         sec.alarmTimer = 3.0;
@@ -305,7 +308,9 @@
         sec.detection = Math.min(1, sec.detection + dt * fillRate);
         if (sec.detection >= 1) {
           if (!sec.alarmActive) {
-            showMessage("ALARM TRIGGERED — SPOTTED BY SECURITY CAMERA!", "warn", 2.8);
+            state.resources.health = Math.max(0, state.resources.health - 15);
+            notifyResources();
+            showMessage("ALARM TRIGGERED — SPOTTED BY CAMERA! (-15 HP)", "warn", 2.8);
           }
           sec.alarmActive = true;
           sec.alarmTimer = 3.0;
@@ -347,6 +352,16 @@
         }
       }
       callbacks.onTimerUpdate?.(sec);
+      callbacks.onVaultStatusChange?.(
+        map.vaultDoor.state === "open"
+          ? "OPEN"
+          : map.vaultDoor.state === "unlocking" || map.vaultDoor.state === "opening"
+            ? "UNLOCKING"
+            : allSwitchesActive() && sec.windowOpen
+              ? "READY"
+              : "LOCKED",
+        sec.alarmActive ? "CRITICAL" : sec.windowOpen ? "RESET" : state.level >= 2 ? "ELEVATED" : "LOW"
+      );
     }
 
     function updateVaultDoor(dt) {
@@ -509,6 +524,7 @@
           p.status = p.id === "panel-sec" || p.id === "panel-office" ? "standby" : "locked";
         }
       }
+      state.resources.health = 100;
       state.security.phase = "locked";
       state.security.windowOpen = false;
       state.security.remaining = state.security.lockDuration;

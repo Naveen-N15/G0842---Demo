@@ -44,6 +44,10 @@
 
     // HUD & metadata
     const hudLevel = document.getElementById("hud-level");
+    const hudHp = document.getElementById("hud-hp");
+    const hudHpBar = document.getElementById("hud-hp-bar");
+    const hudSecLevel = document.getElementById("hud-sec-level");
+    const hudVaultStatus = document.getElementById("hud-vault-status");
     const hudTokens = document.getElementById("hud-tokens");
     const hudSwitches = document.getElementById("hud-switches");
     const hudAttempts = document.getElementById("hud-attempts");
@@ -124,6 +128,32 @@
         if (hudAttempts) {
           hudAttempts.textContent = String(res.attempts);
           hudAttempts.className = res.attempts <= 1 ? "stat-value timer-locked" : "stat-value";
+        }
+        if (hudHp && hudHpBar) {
+          const hp = res.health ?? 100;
+          hudHp.textContent = String(hp);
+          hudHpBar.style.width = `${hp}%`;
+          hudHpBar.className = hp <= 35 ? "mini-bar-fill hp-fill low" : "mini-bar-fill hp-fill";
+        }
+      },
+      onVaultStatusChange(vaultStatus, secLevel) {
+        if (hudVaultStatus) {
+          hudVaultStatus.textContent = vaultStatus;
+          hudVaultStatus.className =
+            vaultStatus === "OPEN" || vaultStatus === "READY"
+              ? "stat-value timer-open"
+              : vaultStatus === "UNLOCKING"
+                ? "stat-value status-standby"
+                : "stat-value timer-locked";
+        }
+        if (hudSecLevel) {
+          hudSecLevel.textContent = secLevel;
+          hudSecLevel.className =
+            secLevel === "CRITICAL"
+              ? "stat-value sec-crit"
+              : secLevel === "ELEVATED"
+                ? "stat-value sec-med"
+                : "stat-value sec-low";
         }
       },
     });

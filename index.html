@@ -12,35 +12,41 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <h1>VALUT TIMING</h1>
-        <span class="phase-tag">PHASE 14</span>
+        <span class="phase-tag">PHASE 15</span>
       </div>
       <div class="hud-stats">
-        <div class="stat">
-          <span class="stat-label">TOKENS</span>
-          <span class="stat-value" id="hud-tokens">2</span>
+        <div class="stat hud-pill">
+          <span class="stat-label">♥ HP</span>
+          <div class="mini-bar"><div class="mini-bar-fill hp-fill" id="hud-hp-bar"></div></div>
+          <span class="stat-value" id="hud-hp">100</span>
         </div>
-        <div class="stat">
-          <span class="stat-label">SWITCHES</span>
-          <span class="stat-value" id="hud-switches">3</span>
+        <div class="stat hud-pill">
+          <span class="stat-label">🛡 SEC</span>
+          <span class="stat-value sec-low" id="hud-sec-level">LOW</span>
         </div>
-        <div class="stat">
-          <span class="stat-label">ATTEMPTS</span>
-          <span class="stat-value" id="hud-attempts">3</span>
+        <div class="stat hud-pill">
+          <span class="stat-label">🔒 VAULT</span>
+          <span class="stat-value timer-locked" id="hud-vault-status">LOCKED</span>
         </div>
-        <div class="stat">
-          <span class="stat-label">RESET</span>
+        <div class="stat hud-pill">
+          <span class="stat-label">⏱ RESET</span>
           <span class="stat-value timer-locked" id="hud-timer">LOCKED 7.0s</span>
         </div>
-        <div class="stat">
-          <span class="stat-label">LEVEL</span>
+        <div class="stat hud-pill">
+          <span class="stat-label">🔑</span>
+          <span class="stat-value" id="hud-tokens">2</span>
+          <span class="stat-sep">/</span>
+          <span class="stat-label">⚡</span>
+          <span class="stat-value" id="hud-switches">3</span>
+          <span class="stat-sep">/</span>
+          <span class="stat-label">↺</span>
+          <span class="stat-value" id="hud-attempts">3</span>
+        </div>
+        <div class="stat hud-pill">
+          <span class="stat-label">LVL</span>
           <span class="stat-value" id="hud-level">01</span>
         </div>
         <div class="stat">
-          <span class="stat-label">ZONE</span>
-          <span class="stat-value" id="hud-zone">MAIN LOBBY</span>
-        </div>
-        <div class="stat">
-          <span class="stat-label">STATUS</span>
           <span class="stat-value status-standby" id="hud-status">STANDBY</span>
         </div>
         <button id="btn-pause" class="hud-btn" title="Pause (Esc)" hidden>PAUSE</button>
