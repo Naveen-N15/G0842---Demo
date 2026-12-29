@@ -44,6 +44,9 @@
 
     // HUD & metadata
     const hudLevel = document.getElementById("hud-level");
+    const hudTokens = document.getElementById("hud-tokens");
+    const hudSwitches = document.getElementById("hud-switches");
+    const hudAttempts = document.getElementById("hud-attempts");
     const hudTimer = document.getElementById("hud-timer");
     const hudZone = document.getElementById("hud-zone");
     const hudStatus = document.getElementById("hud-status");
@@ -113,6 +116,14 @@
         } else {
           hudStatus.textContent = "ACTIVE";
           hudStatus.className = "stat-value status-active";
+        }
+      },
+      onResourcesChange(res) {
+        if (hudTokens) hudTokens.textContent = String(res.tokens);
+        if (hudSwitches) hudSwitches.textContent = String(res.switchActivations);
+        if (hudAttempts) {
+          hudAttempts.textContent = String(res.attempts);
+          hudAttempts.className = res.attempts <= 1 ? "stat-value timer-locked" : "stat-value";
         }
       },
     });

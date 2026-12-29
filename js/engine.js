@@ -31,7 +31,16 @@
         controlConsole: false,
         powerSwitch: false,
       },
+      resources: {
+        tokens: 2,
+        switchActivations: 3,
+        attempts: 3,
+      },
     };
+
+    function notifyResources() {
+      callbacks.onResourcesChange?.(state.resources);
+    }
 
     function allSwitchesActive() {
       return (
@@ -51,6 +60,11 @@
     }
 
     function handleInteract(target) {
+      if (state.resources.attempts <= 0) {
+        showMessage("NO ATTEMPTS LEFT — PAUSE & RESET TO RETRY", "warn", 2.4);
+        return;
+      }
+
       const vd = map.vaultDoor;
 
       if (target.type === "vault" || (target.type === "panel" && target.ref.id === "panel-vault")) {
@@ -64,18 +78,28 @@
             return;
           }
           if (!state.security.windowOpen) {
+            state.resources.attempts = Math.max(0, state.resources.attempts - 1);
+            notifyResources();
             setVaultPanelStatus("locked");
             showMessage(
-              `ACCESS DENIED — WAIT ${state.security.remaining.toFixed(1)}s FOR RESET WINDOW`,
+              state.resources.attempts > 0
+                ? `WRONG TIMING — ATTEMPT LOST (${state.resources.attempts} LEFT)`
+                : "NO ATTEMPTS LEFT — MISSION FAILED",
               "warn",
-              2.2
+              2.4
             );
             return;
           }
+          if (state.resources.tokens <= 0) {
+            showMessage("NO ACCESS TOKENS REMAINING", "warn", 2.2);
+            return;
+          }
+          state.resources.tokens -= 1;
+          notifyResources();
           vd.state = "unlocking";
           vd.unlockProgress = 0;
           setVaultPanelStatus("standby");
-          showMessage("RESET WINDOW HIT — VAULT UNLOCKING!", "safe", 1.8);
+          showMessage("TOKEN USED — RESET WINDOW HIT, VAULT UNLOCKING!", "safe", 2.0);
         } else if (vd.state === "open") {
           vd.state = "closing";
           vd.locked = true;
@@ -89,6 +113,12 @@
 
       if (target.type === "panel" && target.ref.id === "panel-sec") {
         if (!state.switches.secTerminal) {
+          if (state.resources.switchActivations <= 0) {
+            showMessage("NO SWITCH ACTIVATIONS LEFT", "warn", 2.0);
+            return;
+          }
+          state.resources.switchActivations -= 1;
+          notifyResources();
           state.switches.secTerminal = true;
           target.ref.active = true;
           target.ref.status = "online";
@@ -107,6 +137,12 @@
 
       if (target.type === "panel" && target.ref.id === "panel-office") {
         if (!state.switches.powerSwitch) {
+          if (state.resources.switchActivations <= 0) {
+            showMessage("NO SWITCH ACTIVATIONS LEFT", "warn", 2.0);
+            return;
+          }
+          state.resources.switchActivations -= 1;
+          notifyResources();
           state.switches.powerSwitch = true;
           target.ref.active = true;
           target.ref.status = "online";
@@ -125,11 +161,17 @@
 
       if (target.type === "console") {
         if (!state.switches.controlConsole) {
+          if (state.resources.switchActivations <= 0) {
+            showMessage("NO SWITCH ACTIVATIONS LEFT", "warn", 2.0);
+            return;
+          }
+          state.resources.switchActivations -= 1;
+          notifyResources();
           state.switches.controlConsole = true;
           showMessage(
             allSwitchesActive()
               ? "CONTROL SYSTEM SYNCED — VAULT READY FOR RESET WINDOW!"
-              : "CONTROL SYSTEM SYNCED — CAMERA SENSITIVITY REDUCED",
+              : "CONTROL SYSTEM SYNCED — VAULT RELAY LINKED",
             "safe",
             2.6
           );
@@ -415,6 +457,10 @@
         if (p.id === "panel-sec" || p.id === "panel-office") p.status = "standby";
         else p.status = "locked";
       }
+      state.resources.tokens = 2;
+      state.resources.switchActivations = 3;
+      state.resources.attempts = 3;
+      notifyResources();
       state.security.alarmActive = false;
       state.security.alarmTimer = 0;
       callbacks.onAlarmChange?.(false);
@@ -459,6 +505,7 @@
       window.addEventListener("keyup", handleKeyUp);
       callbacks.onZoneChange?.(state.currentZone);
       callbacks.onModeChange?.(state.mode);
+      notifyResources();
       rafId = window.requestAnimationFrame(tick);
     }
 
