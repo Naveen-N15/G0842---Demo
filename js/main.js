@@ -44,6 +44,7 @@
 
     // HUD & metadata
     const hudLevel = document.getElementById("hud-level");
+    const hudTimer = document.getElementById("hud-timer");
     const hudZone = document.getElementById("hud-zone");
     const hudStatus = document.getElementById("hud-status");
     const hudFps = document.getElementById("hud-fps");
@@ -92,6 +93,17 @@
       },
       onFpsUpdate(fps) {
         hudFps.textContent = optFps.checked ? `FPS: ${fps}` : "FPS: HIDDEN";
+      },
+      onTimerUpdate(sec) {
+        if (!hudTimer) return;
+        const secs = Math.max(0, sec.remaining).toFixed(1);
+        if (sec.windowOpen) {
+          hudTimer.textContent = `OPEN ${secs}s`;
+          hudTimer.className = "stat-value timer-open";
+        } else {
+          hudTimer.textContent = `LOCKED ${secs}s`;
+          hudTimer.className = "stat-value timer-locked";
+        }
       },
     });
 

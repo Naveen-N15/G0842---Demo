@@ -17,6 +17,13 @@
       camera: { x: 0, y: 0, targetX: 0, targetY: 0 },
       player: player.data,
       message: null, // { text, tone: 'info' | 'gold' | 'safe' | 'warn', timer, duration }
+      security: {
+        lockDuration: 7.0,
+        windowDuration: 3.5,
+        phase: "locked", // 'locked' | 'window'
+        remaining: 7.0,
+        windowOpen: false,
+      },
     };
 
     function showMessage(text, tone = "gold", duration = 2.6) {
@@ -33,10 +40,19 @@
 
       if (target.type === "vault" || (target.type === "panel" && target.ref.id === "panel-vault")) {
         if (vd.state === "locked") {
+          if (!state.security.windowOpen) {
+            setVaultPanelStatus("locked");
+            showMessage(
+              `ACCESS DENIED — WAIT ${state.security.remaining.toFixed(1)}s FOR RESET WINDOW`,
+              "warn",
+              2.2
+            );
+            return;
+          }
           vd.state = "unlocking";
           vd.unlockProgress = 0;
           setVaultPanelStatus("standby");
-          showMessage("VAULT UNLOCKING... STAND BY", "gold", 1.8);
+          showMessage("RESET WINDOW HIT — VAULT UNLOCKING!", "safe", 1.8);
         } else if (vd.state === "open") {
           vd.state = "closing";
           vd.locked = true;
@@ -53,6 +69,30 @@
       } else if (target.type === "panel") {
         showMessage(`${target.label} CHECKED — STATUS: ${target.ref.status.toUpperCase()}`, "info", 2.0);
       }
+    }
+
+    function updateSecurityTimer(dt) {
+      const sec = state.security;
+      sec.remaining -= dt;
+      if (sec.remaining <= 0) {
+        if (sec.phase === "locked") {
+          sec.phase = "window";
+          sec.windowOpen = true;
+          sec.remaining = sec.windowDuration;
+          if (state.mode === "playing" && map.vaultDoor.state === "locked") {
+            setVaultPanelStatus("online");
+            showMessage("SECURITY RESET WINDOW OPEN — INTERACT NOW!", "safe", 2.2);
+          }
+        } else {
+          sec.phase = "locked";
+          sec.windowOpen = false;
+          sec.remaining = sec.lockDuration;
+          if (state.mode === "playing" && map.vaultDoor.state === "locked") {
+            setVaultPanelStatus("locked");
+          }
+        }
+      }
+      callbacks.onTimerUpdate?.(sec);
     }
 
     function updateVaultDoor(dt) {
@@ -145,6 +185,7 @@
 
       if (state.mode !== "paused") {
         state.elapsed += dt;
+        updateSecurityTimer(dt);
         updateVaultDoor(dt);
         if (state.message) {
           state.message.timer -= dt;

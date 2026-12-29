@@ -778,6 +778,44 @@
       ctx.restore();
     }
 
+    function drawSecurityTimerHud(sec) {
+      if (!sec) return;
+      const x = 22;
+      const y = LH - 64;
+      const w = 248;
+      const h = 42;
+      const isOpen = sec.windowOpen;
+      const total = isOpen ? sec.windowDuration : sec.lockDuration;
+      const ratio = Math.max(0, Math.min(1, sec.remaining / total));
+      const accent = isOpen ? "#22c55e" : "#ef4444";
+
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 12, 20, 0.88)";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = isOpen ? "rgba(34, 197, 94, 0.75)" : "rgba(239, 68, 68, 0.5)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, w, h);
+
+      ctx.font = "700 10px Consolas, monospace";
+      ctx.fillStyle = isOpen ? "#86efac" : "#fca5a5";
+      ctx.textAlign = "left";
+      ctx.fillText(isOpen ? "ACCESS WINDOW OPEN" : "SECURITY RESET LOCKED", x + 10, y + 16);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(`${Math.max(0, sec.remaining).toFixed(1)}s`, x + w - 10, y + 16);
+
+      // Progress bar
+      const bx = x + 10;
+      const by = y + 25;
+      const bw = w - 20;
+      ctx.fillStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.fillRect(bx, by, bw, 7);
+      ctx.fillStyle = accent;
+      ctx.fillRect(bx, by, bw * ratio, 7);
+      ctx.restore();
+    }
+
     function render(map, state, dt) {
       updateDust(dt);
 
@@ -798,6 +836,9 @@
       ctx.restore();
 
       drawLightingAndAtmosphere(map, state.elapsed);
+      if (state.mode === "playing") {
+        drawSecurityTimerHud(state.security);
+      }
       drawStatusMessage(state.message);
 
       if (state.debug) {
