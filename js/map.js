@@ -76,12 +76,12 @@
       { id: "office-door", x: T * 23.4, y: T * 5.65, w: T * 1.6, h: 16, kind: "security", locked: false },
     ];
 
-    // Wall-mounted security access panels / keypads
+    // Wall-mounted security access panels / switches
     const securityPanels = [
-      { id: "panel-vault", x: T * 14.3, y: T * 5.85, label: "VAULT KEYPAD", status: "locked" },
-      { id: "panel-sec", x: T * 7.65, y: T * 5.85, label: "SEC PANEL", status: "online" },
-      { id: "panel-office", x: T * 25.2, y: T * 5.85, label: "OFFICE KEY", status: "standby" },
-      { id: "panel-core", x: T * 19.6, y: T * 3.1, label: "OVERRIDE", status: "locked" },
+      { id: "panel-vault", x: T * 14.3, y: T * 5.85, label: "VAULT KEYPAD", status: "locked", active: false },
+      { id: "panel-sec", x: T * 7.65, y: T * 5.85, label: "SECURITY TERMINAL", status: "standby", active: false },
+      { id: "panel-office", x: T * 25.2, y: T * 5.85, label: "POWER SWITCH", status: "standby", active: false },
+      { id: "panel-core", x: T * 19.6, y: T * 3.1, label: "OVERRIDE", status: "locked", active: false },
     ];
 
     // Animated laser barriers (timed on/off stealth cycle preview)

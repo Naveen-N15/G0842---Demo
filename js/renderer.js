@@ -891,6 +891,40 @@
       ctx.restore();
     }
 
+    function drawObjectivesHud(state, map) {
+      if (!state.switches) return;
+      const items = [
+        { label: "Security Terminal", done: state.switches.secTerminal },
+        { label: "Control System", done: state.switches.controlConsole },
+        { label: "Office Power Switch", done: state.switches.powerSwitch },
+        { label: "Unlock Vault (Reset)", done: map.vaultDoor.state === "open" },
+      ];
+      const w = 212;
+      const h = 26 + items.length * 18;
+      const x = LW - w - 22;
+      const y = LH - h - 22;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 12, 20, 0.88)";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, y, w, h);
+
+      ctx.font = "700 10px Consolas, monospace";
+      ctx.fillStyle = "#e8b84b";
+      ctx.textAlign = "left";
+      ctx.fillText("VAULT PREPARATION", x + 10, y + 16);
+
+      ctx.font = "11px Consolas, monospace";
+      items.forEach((item, i) => {
+        const iy = y + 34 + i * 18;
+        ctx.fillStyle = item.done ? "#22c55e" : "#94a3b8";
+        ctx.fillText(`${item.done ? "[✓]" : "[ ]"} ${item.label}`, x + 10, iy);
+      });
+      ctx.restore();
+    }
+
     function render(map, state, dt) {
       updateDust(dt);
 
@@ -933,6 +967,7 @@
 
       if (state.mode === "playing") {
         drawSecurityTimerHud(state.security);
+        drawObjectivesHud(state, map);
       }
       drawStatusMessage(state.message);
 

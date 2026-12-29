@@ -26,7 +26,20 @@
         alarmActive: false,
         alarmTimer: 0,
       },
+      switches: {
+        secTerminal: false,
+        controlConsole: false,
+        powerSwitch: false,
+      },
     };
+
+    function allSwitchesActive() {
+      return (
+        state.switches.secTerminal &&
+        state.switches.controlConsole &&
+        state.switches.powerSwitch
+      );
+    }
 
     function showMessage(text, tone = "gold", duration = 2.6) {
       state.message = { text, tone, timer: duration, duration };
@@ -42,6 +55,14 @@
 
       if (target.type === "vault" || (target.type === "panel" && target.ref.id === "panel-vault")) {
         if (vd.state === "locked") {
+          if (!allSwitchesActive()) {
+            const left =
+              (!state.switches.secTerminal ? 1 : 0) +
+              (!state.switches.controlConsole ? 1 : 0) +
+              (!state.switches.powerSwitch ? 1 : 0);
+            showMessage(`VAULT OFFLINE — ACTIVATE ${left} MORE SWITCH${left > 1 ? "ES" : ""} FIRST`, "warn", 2.4);
+            return;
+          }
           if (!state.security.windowOpen) {
             setVaultPanelStatus("locked");
             showMessage(
@@ -66,8 +87,55 @@
         return;
       }
 
+      if (target.type === "panel" && target.ref.id === "panel-sec") {
+        if (!state.switches.secTerminal) {
+          state.switches.secTerminal = true;
+          target.ref.active = true;
+          target.ref.status = "online";
+          showMessage(
+            allSwitchesActive()
+              ? "SECURITY TERMINAL ONLINE — ALL SWITCHES READY!"
+              : "SECURITY TERMINAL ONLINE — CORRIDOR LASER DISABLED",
+            "safe",
+            2.6
+          );
+        } else {
+          showMessage("SECURITY TERMINAL ALREADY ACTIVE", "info", 1.6);
+        }
+        return;
+      }
+
+      if (target.type === "panel" && target.ref.id === "panel-office") {
+        if (!state.switches.powerSwitch) {
+          state.switches.powerSwitch = true;
+          target.ref.active = true;
+          target.ref.status = "online";
+          showMessage(
+            allSwitchesActive()
+              ? "POWER SWITCH ON — ALL SWITCHES READY FOR VAULT!"
+              : "POWER SWITCH ACTIVATED — VAULT RELAY POWERED",
+            "safe",
+            2.6
+          );
+        } else {
+          showMessage("POWER SWITCH ALREADY ACTIVE", "info", 1.6);
+        }
+        return;
+      }
+
       if (target.type === "console") {
-        showMessage("SECURITY CONSOLE ACCESSED — VAULT LINK READY", "info", 2.4);
+        if (!state.switches.controlConsole) {
+          state.switches.controlConsole = true;
+          showMessage(
+            allSwitchesActive()
+              ? "CONTROL SYSTEM SYNCED — VAULT READY FOR RESET WINDOW!"
+              : "CONTROL SYSTEM SYNCED — CAMERA SENSITIVITY REDUCED",
+            "safe",
+            2.6
+          );
+        } else {
+          showMessage("CONTROL SYSTEM ALREADY SYNCED", "info", 1.6);
+        }
       } else if (target.type === "panel") {
         showMessage(`${target.label} CHECKED — STATUS: ${target.ref.status.toUpperCase()}`, "info", 2.0);
       }
@@ -90,6 +158,12 @@
       const pr = player.data.r;
 
       for (const lz of map.lasers) {
+        if (lz.id === "lz-hall-1" && state.switches.secTerminal) {
+          // Security Terminal permanently disables the main corridor laser
+          lz.active = false;
+          lz.warning = false;
+          continue;
+        }
         if (sec.windowOpen) {
           // Lasers deactivate during the security reset access window
           lz.active = false;
@@ -333,6 +407,14 @@
       vd.x = vd.baseX;
       vd.wheelAngle = 0;
       setVaultPanelStatus("locked");
+      state.switches.secTerminal = false;
+      state.switches.controlConsole = false;
+      state.switches.powerSwitch = false;
+      for (const p of map.securityPanels) {
+        p.active = false;
+        if (p.id === "panel-sec" || p.id === "panel-office") p.status = "standby";
+        else p.status = "locked";
+      }
       state.security.alarmActive = false;
       state.security.alarmTimer = 0;
       callbacks.onAlarmChange?.(false);
