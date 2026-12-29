@@ -23,6 +23,8 @@
         phase: "locked", // 'locked' | 'window'
         remaining: 7.0,
         windowOpen: false,
+        alarmActive: false,
+        alarmTimer: 0,
       },
     };
 
@@ -68,6 +70,50 @@
         showMessage("SECURITY CONSOLE ACCESSED — VAULT LINK READY", "info", 2.4);
       } else if (target.type === "panel") {
         showMessage(`${target.label} CHECKED — STATUS: ${target.ref.status.toUpperCase()}`, "info", 2.0);
+      }
+    }
+
+    function updateCameraDetection(dt) {
+      let spotted = false;
+      const px = player.data.x;
+      const py = player.data.y;
+
+      for (const cam of map.cameras) {
+        const angle = cam.baseAngle + Math.sin(state.elapsed * cam.speed) * cam.sweep;
+        const dx = px - cam.x;
+        const dy = py - cam.y;
+        const dist = Math.hypot(dx, dy);
+
+        let inside = false;
+        if (dist <= cam.range && dist > 6) {
+          let diff = Math.atan2(dy, dx) - angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) <= cam.fov / 2) {
+            inside = true;
+          }
+        }
+
+        cam.alerted = inside && state.mode === "playing";
+        if (cam.alerted) spotted = true;
+      }
+
+      const sec = state.security;
+      if (spotted) {
+        if (!sec.alarmActive) {
+          showMessage("ALARM TRIGGERED — SPOTTED BY SECURITY CAMERA!", "warn", 2.8);
+        }
+        sec.alarmActive = true;
+        sec.alarmTimer = 3.0;
+        callbacks.onAlarmChange?.(true);
+      } else if (sec.alarmActive) {
+        sec.alarmTimer -= dt;
+        if (sec.alarmTimer <= 0) {
+          sec.alarmActive = false;
+          sec.alarmTimer = 0;
+          callbacks.onAlarmChange?.(false);
+          showMessage("ALARM CLEARED — REMAIN UNDETECTED", "info", 2.0);
+        }
       }
     }
 
@@ -193,6 +239,7 @@
         }
         if (state.mode === "playing") {
           player.update(dt, keys);
+          updateCameraDetection(dt);
         }
         updateCamera(dt);
       }
@@ -238,6 +285,9 @@
       vd.x = vd.baseX;
       vd.wheelAngle = 0;
       setVaultPanelStatus("locked");
+      state.security.alarmActive = false;
+      state.security.alarmTimer = 0;
+      callbacks.onAlarmChange?.(false);
       state.message = null;
       state.camera.targetX = 0;
       state.camera.targetY = 0;

@@ -105,6 +105,16 @@
           hudTimer.className = "stat-value timer-locked";
         }
       },
+      onAlarmChange(active) {
+        if (engine.state.mode !== "playing") return;
+        if (active) {
+          hudStatus.textContent = "ALARM!";
+          hudStatus.className = "stat-value status-alarm";
+        } else {
+          hudStatus.textContent = "ACTIVE";
+          hudStatus.className = "stat-value status-active";
+        }
+      },
     });
 
     // Main menu navigation

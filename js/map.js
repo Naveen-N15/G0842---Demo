@@ -94,10 +94,11 @@
 
     // Sweeping surveillance cameras with vision cones
     const cameras = [
-      { id: "cam-lobby-l", x: T * 1.5, y: T * 6.4, baseAngle: 0.7, sweep: 0.55, speed: 0.9, range: 210, fov: 0.42 },
-      { id: "cam-lobby-r", x: T * 30.5, y: T * 6.4, baseAngle: Math.PI - 0.7, sweep: 0.55, speed: 0.85, range: 210, fov: 0.42 },
-      { id: "cam-vault-l", x: T * 11.9, y: T * 1.9, baseAngle: 0.85, sweep: 0.45, speed: 1.1, range: 170, fov: 0.46 },
-      { id: "cam-sec", x: T * 10.6, y: T * 1.4, baseAngle: Math.PI - 0.8, sweep: 0.5, speed: 0.75, range: 165, fov: 0.44 },
+      { id: "cam-lobby-l", x: T * 1.5, y: T * 6.4, baseAngle: 0.7, sweep: 0.55, speed: 0.9, range: 210, fov: 0.42, alerted: false },
+      { id: "cam-lobby-r", x: T * 30.5, y: T * 6.4, baseAngle: Math.PI - 0.7, sweep: 0.55, speed: 0.85, range: 210, fov: 0.42, alerted: false },
+      { id: "cam-vault-l", x: T * 11.9, y: T * 1.9, baseAngle: 0.85, sweep: 0.45, speed: 1.1, range: 170, fov: 0.46, alerted: false },
+      { id: "cam-vault-r", x: T * 21.1, y: T * 1.9, baseAngle: Math.PI - 0.85, sweep: 0.45, speed: 1.05, range: 170, fov: 0.46, alerted: false },
+      { id: "cam-sec", x: T * 10.6, y: T * 1.4, baseAngle: Math.PI - 0.8, sweep: 0.5, speed: 0.75, range: 165, fov: 0.44, alerted: false },
     ];
 
     // Pulsing emergency light beacons

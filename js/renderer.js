@@ -524,6 +524,7 @@
     function drawCameras(map, elapsed) {
       for (const cam of map.cameras) {
         const angle = cam.baseAngle + Math.sin(elapsed * cam.speed) * cam.sweep;
+        const rgb = cam.alerted ? "239, 68, 68" : "56, 189, 248";
 
         // Vision cone
         ctx.save();
@@ -533,13 +534,13 @@
         ctx.closePath();
 
         const g = ctx.createRadialGradient(cam.x, cam.y, 8, cam.x, cam.y, cam.range);
-        g.addColorStop(0, "rgba(56, 189, 248, 0.22)");
-        g.addColorStop(0.7, "rgba(56, 189, 248, 0.08)");
-        g.addColorStop(1, "rgba(56, 189, 248, 0)");
+        g.addColorStop(0, `rgba(${rgb}, ${cam.alerted ? 0.36 : 0.22})`);
+        g.addColorStop(0.7, `rgba(${rgb}, ${cam.alerted ? 0.14 : 0.08})`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
         ctx.fillStyle = g;
         ctx.fill();
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.2)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = `rgba(${rgb}, ${cam.alerted ? 0.65 : 0.2})`;
+        ctx.lineWidth = cam.alerted ? 1.5 : 1;
         ctx.stroke();
 
         // Camera housing
@@ -547,10 +548,10 @@
         ctx.rotate(angle);
         ctx.fillStyle = "#1e293b";
         ctx.fillRect(-5, -4, 14, 8);
-        ctx.strokeStyle = "#94a3b8";
+        ctx.strokeStyle = cam.alerted ? "#ef4444" : "#94a3b8";
         ctx.lineWidth = 1;
         ctx.strokeRect(-5, -4, 14, 8);
-        ctx.fillStyle = "#38bdf8";
+        ctx.fillStyle = cam.alerted ? "#ef4444" : "#38bdf8";
         ctx.beginPath();
         ctx.arc(9, 0, 2, 0, Math.PI * 2);
         ctx.fill();
@@ -883,14 +884,23 @@
 
       drawLightingAndAtmosphere(map, state.elapsed);
 
-      // Subtle green edge pulse during active security reset window
-      if (state.mode === "playing" && state.security && state.security.windowOpen) {
-        const edgePulse = 0.08 + 0.06 * Math.sin(state.elapsed * 6);
-        ctx.save();
-        ctx.strokeStyle = `rgba(34, 197, 94, ${edgePulse * 2.5})`;
-        ctx.lineWidth = 8;
-        ctx.strokeRect(4, 4, LW - 8, LH - 8);
-        ctx.restore();
+      // Edge pulse: red when alarm is active, green during open reset window
+      if (state.mode === "playing" && state.security) {
+        if (state.security.alarmActive) {
+          const alarmPulse = 0.35 + 0.35 * Math.sin(state.elapsed * 14);
+          ctx.save();
+          ctx.strokeStyle = `rgba(239, 68, 68, ${alarmPulse})`;
+          ctx.lineWidth = 12;
+          ctx.strokeRect(6, 6, LW - 12, LH - 12);
+          ctx.restore();
+        } else if (state.security.windowOpen) {
+          const edgePulse = 0.08 + 0.06 * Math.sin(state.elapsed * 6);
+          ctx.save();
+          ctx.strokeStyle = `rgba(34, 197, 94, ${edgePulse * 2.5})`;
+          ctx.lineWidth = 8;
+          ctx.strokeRect(4, 4, LW - 8, LH - 8);
+          ctx.restore();
+        }
       }
 
       if (state.mode === "playing") {
