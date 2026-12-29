@@ -140,17 +140,20 @@
       ctx.restore();
     }
 
-    function drawControlSystem(cs, elapsed) {
+    function drawControlSystem(cs, elapsed, sec) {
+      const isReset = sec && sec.windowOpen;
+      const flickerFast = isReset ? (Math.sin(elapsed * 38) > -0.15 ? 1 : 0.25) : 1;
+
       // Shadow & console desk
       ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
       ctx.fillRect(cs.x + 4, cs.y + 5, cs.w, cs.h);
       ctx.fillStyle = "#182230";
       ctx.fillRect(cs.x, cs.y, cs.w, cs.h);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = isReset ? "#22c55e" : "#38bdf8";
+      ctx.lineWidth = isReset ? 2 : 1.5;
       ctx.strokeRect(cs.x, cs.y, cs.w, cs.h);
 
-      // Glowing monitor bank
+      // Glowing monitor bank (flickers noticeably during security reset)
       const monitorCount = 4;
       const gap = 10;
       const mw = (cs.w - gap * (monitorCount + 1)) / monitorCount;
@@ -159,32 +162,44 @@
         const my = cs.y + 10;
         ctx.fillStyle = "#08121e";
         ctx.fillRect(mx, my, mw, 22);
+
         const active = Math.sin(elapsed * 2.2 + i * 1.4) > -0.6;
-        ctx.fillStyle = i === 2
-          ? "rgba(232, 184, 75, 0.45)"
-          : active ? "rgba(56, 189, 248, 0.5)" : "rgba(56, 189, 248, 0.18)";
+        if (isReset) {
+          const mFlicker = Math.sin(elapsed * (28 + i * 9) + i * 2) > -0.2 ? 0.78 : 0.16;
+          ctx.fillStyle = `rgba(34, 197, 94, ${mFlicker})`;
+        } else {
+          ctx.fillStyle = i === 2
+            ? "rgba(232, 184, 75, 0.45)"
+            : active ? "rgba(56, 189, 248, 0.5)" : "rgba(56, 189, 248, 0.18)";
+        }
         ctx.fillRect(mx + 2, my + 2, mw - 4, 18);
 
         // Mini scan line inside screen
-        const scanY = my + 2 + ((elapsed * 24 + i * 7) % 16);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+        const scanY = my + 2 + ((elapsed * (isReset ? 56 : 24) + i * 7) % 16);
+        ctx.fillStyle = isReset ? "rgba(187, 247, 208, 0.55)" : "rgba(255, 255, 255, 0.25)";
         ctx.fillRect(mx + 2, scanY, mw - 4, 1.5);
       }
 
       // Status LED bar
       for (let i = 0; i < 6; i++) {
-        const on = Math.sin(elapsed * 4 + i * 0.9) > 0;
-        ctx.fillStyle = i < 4 ? (on ? "#22c55e" : "#14532d") : (on ? "#e8b84b" : "#713f12");
+        const on = isReset
+          ? Math.sin(elapsed * 18 + i * 1.1) > 0
+          : Math.sin(elapsed * 4 + i * 0.9) > 0;
+        if (isReset) {
+          ctx.fillStyle = on ? "#4ade80" : "#14532d";
+        } else {
+          ctx.fillStyle = i < 4 ? (on ? "#22c55e" : "#14532d") : (on ? "#e8b84b" : "#713f12");
+        }
         ctx.beginPath();
-        ctx.arc(cs.x + 18 + i * 18, cs.y + 42, 2.5, 0, Math.PI * 2);
+        ctx.arc(cs.x + 18 + i * 18, cs.y + 42, 2.5 * (0.85 + 0.15 * flickerFast), 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    function drawProps(map, elapsed) {
+    function drawProps(map, elapsed, sec) {
       const c = config.colors;
 
-      drawControlSystem(map.controlSystem, elapsed);
+      drawControlSystem(map.controlSystem, elapsed, sec);
 
       // Manager mahogany desk
       const od = map.props.officeDesk;
@@ -319,10 +334,25 @@
       }
     }
 
-    function drawDoors(map, elapsed) {
+    function drawDoors(map, elapsed, sec) {
+      const isReset = sec && sec.windowOpen;
+      const winRatio = isReset ? Math.max(0, Math.min(1, sec.remaining / sec.windowDuration)) : 0;
+
       for (const d of map.doors) {
         if (d.kind === "vault") {
           const baseX = d.baseX ?? d.x;
+
+          // Availability glow around vault doorway during reset window
+          if (isReset && d.state === "locked") {
+            const glowPulse = 0.55 + 0.45 * Math.sin(elapsed * 8);
+            ctx.save();
+            ctx.shadowColor = "#22c55e";
+            ctx.shadowBlur = 22 * glowPulse;
+            ctx.strokeStyle = `rgba(34, 197, 94, ${0.45 + 0.4 * glowPulse})`;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(baseX - 3, d.y - 3, d.w + 6, d.h + 6);
+            ctx.restore();
+          }
 
           // Recessed floor rail / doorway threshold showing where the vault slides
           ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
@@ -372,11 +402,21 @@
             ctx.stroke();
           }
 
+          // Radial reset-window countdown ring around vault lock wheel
+          if (isReset && d.state === "locked") {
+            ctx.strokeStyle = "rgba(34, 197, 94, 0.9)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * winRatio);
+            ctx.stroke();
+          }
+
           // Status LED in hub
           const ledOn = Math.sin(elapsed * 3.5) > -0.2;
           let ledColor = "#ef4444";
-          if (d.state === "open") ledColor = "#22c55e";
-          else if (d.state === "unlocking" || d.state === "opening" || d.state === "closing") {
+          if (d.state === "open" || (isReset && d.state === "locked")) {
+            ledColor = "#22c55e";
+          } else if (d.state === "unlocking" || d.state === "opening" || d.state === "closing") {
             ledColor = ledOn ? "#e8b84b" : "#92400e";
           } else {
             ledColor = ledOn ? "#ef4444" : "#7f1d1d";
@@ -518,25 +558,31 @@
       }
     }
 
-    function drawEmergencyLights(map, elapsed) {
+    function drawEmergencyLights(map, elapsed, sec) {
+      const isReset = sec && sec.windowOpen;
       for (const em of map.emergencyLights) {
-        const pulse = Math.max(0, Math.sin(elapsed * em.speed + em.phase));
-        const rgb = em.color === "red" ? "239, 68, 68" : "245, 158, 11";
+        const speed = isReset ? em.speed * 2.2 : em.speed;
+        const pulse = Math.max(0, Math.sin(elapsed * speed + em.phase));
+        const rgb = isReset
+          ? "34, 197, 94"
+          : em.color === "red"
+            ? "239, 68, 68"
+            : "245, 158, 11";
 
         if (pulse > 0.05) {
           ctx.save();
           ctx.globalCompositeOperation = "lighter";
-          const g = ctx.createRadialGradient(em.x, em.y, 2, em.x, em.y, 70 * (0.6 + 0.4 * pulse));
-          g.addColorStop(0, `rgba(${rgb}, ${0.28 * pulse})`);
+          const radius = isReset ? 92 : 70;
+          const g = ctx.createRadialGradient(em.x, em.y, 2, em.x, em.y, radius * (0.6 + 0.4 * pulse));
+          g.addColorStop(0, `rgba(${rgb}, ${(isReset ? 0.32 : 0.28) * pulse})`);
           g.addColorStop(1, `rgba(${rgb}, 0)`);
           ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(em.x, em.y, 70, 0, Math.PI * 2);
+          ctx.arc(em.x, em.y, radius, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
 
-        // Beacon housing
         ctx.fillStyle = `rgba(${rgb}, ${0.35 + 0.65 * pulse})`;
         ctx.beginPath();
         ctx.arc(em.x, em.y, 4, 0, Math.PI * 2);
@@ -825,17 +871,28 @@
       ctx.save();
       ctx.translate(-state.camera.x, -state.camera.y);
       drawZones(map);
-      drawProps(map, state.elapsed);
+      drawProps(map, state.elapsed, state.security);
       drawCameras(map, state.elapsed);
       drawLasers(map, state.elapsed);
       drawPlayer(state.player);
       drawWalls(map);
-      drawDoors(map, state.elapsed);
+      drawDoors(map, state.elapsed, state.security);
       drawSecurityPanels(map, state.elapsed);
-      drawEmergencyLights(map, state.elapsed);
+      drawEmergencyLights(map, state.elapsed, state.security);
       ctx.restore();
 
       drawLightingAndAtmosphere(map, state.elapsed);
+
+      // Subtle green edge pulse during active security reset window
+      if (state.mode === "playing" && state.security && state.security.windowOpen) {
+        const edgePulse = 0.08 + 0.06 * Math.sin(state.elapsed * 6);
+        ctx.save();
+        ctx.strokeStyle = `rgba(34, 197, 94, ${edgePulse * 2.5})`;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, LW - 8, LH - 8);
+        ctx.restore();
+      }
+
       if (state.mode === "playing") {
         drawSecurityTimerHud(state.security);
       }
