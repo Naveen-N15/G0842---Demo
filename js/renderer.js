@@ -126,6 +126,25 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(em.x, em.y, em.w, em.h);
 
+      // Shadow / hiding zones
+      if (map.hidingZones) {
+        ctx.save();
+        for (const hz of map.hidingZones) {
+          ctx.fillStyle = "rgba(2, 6, 14, 0.56)";
+          ctx.fillRect(hz.x, hz.y, hz.w, hz.h);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 5]);
+          ctx.strokeRect(hz.x + 1, hz.y + 1, hz.w - 2, hz.h - 2);
+          ctx.setLineDash([]);
+          ctx.font = "700 9px Consolas, monospace";
+          ctx.fillStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.textAlign = "center";
+          ctx.fillText("SHADOW", hz.x + hz.w / 2, hz.y + hz.h - 7);
+        }
+        ctx.restore();
+      }
+
       // Floor labels
       ctx.save();
       ctx.font = "700 11px Consolas, monospace";
@@ -853,6 +872,47 @@
       ctx.restore();
     }
 
+    function drawStealthHud(sec) {
+      if (!sec) return;
+      const x = 22;
+      const y = LH - 110;
+      const w = 248;
+      const h = 38;
+      const visPct = Math.round(sec.visibility * 100);
+      const det = sec.detection || 0;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 12, 20, 0.88)";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = sec.inShadow
+        ? "rgba(56, 189, 248, 0.55)"
+        : det > 0.1
+          ? "rgba(239, 68, 68, 0.65)"
+          : "rgba(148, 163, 184, 0.28)";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, y, w, h);
+
+      ctx.font = "700 10px Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.fillStyle = sec.inShadow ? "#38bdf8" : "#cbd5e1";
+      ctx.fillText(sec.inShadow ? "HIDDEN IN SHADOW" : "VISIBILITY", x + 10, y + 15);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = det > 0.1 ? "#fca5a5" : "#f8fafc";
+      ctx.fillText(det > 0.05 ? `DETECT ${Math.round(det * 100)}%` : `${visPct}%`, x + w - 10, y + 15);
+
+      // Bar
+      const bx = x + 10;
+      const by = y + 23;
+      const bw = w - 20;
+      ctx.fillStyle = "rgba(148, 163, 184, 0.16)";
+      ctx.fillRect(bx, by, bw, 6);
+      const fillRatio = det > 0.05 ? det : sec.visibility;
+      ctx.fillStyle = det > 0.05 ? "#ef4444" : sec.inShadow ? "#38bdf8" : "#e8b84b";
+      ctx.fillRect(bx, by, bw * fillRatio, 6);
+      ctx.restore();
+    }
+
     function drawSecurityTimerHud(sec) {
       if (!sec) return;
       const x = 22;
@@ -966,6 +1026,7 @@
       }
 
       if (state.mode === "playing") {
+        drawStealthHud(state.security);
         drawSecurityTimerHud(state.security);
         drawObjectivesHud(state, map);
       }

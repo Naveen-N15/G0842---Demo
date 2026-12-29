@@ -111,6 +111,16 @@
       { x: T * 30.4, y: T * 16.4, color: "amber", speed: 1.8, phase: 2.9 },
     ];
 
+    // Shadow / hiding zones where player visibility drops dramatically
+    const hidingZones = [
+      { id: "hide-lobby-l", x: T * 1.4, y: T * 10.6, w: T * 2.2, h: T * 2.0 },
+      { id: "hide-lobby-r", x: T * 28.4, y: T * 10.6, w: T * 2.2, h: T * 2.0 },
+      { id: "hide-hall-l", x: T * 1.6, y: T * 6.5, w: T * 2.0, h: T * 1.8 },
+      { id: "hide-hall-r", x: T * 28.4, y: T * 6.5, w: T * 2.0, h: T * 1.8 },
+      { id: "hide-teller-l", x: T * 7.2, y: T * 9.8, w: T * 3.2, h: T * 1.4 },
+      { id: "hide-teller-r", x: T * 21.6, y: T * 9.8, w: T * 3.2, h: T * 1.4 },
+    ];
+
     // Central control system console inside Security Wing
     const controlSystem = {
       x: T * 2.1,
@@ -200,6 +210,7 @@
       lasers,
       cameras,
       emergencyLights,
+      hidingZones,
       controlSystem,
       props,
       getSolidRects,

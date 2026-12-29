@@ -25,6 +25,9 @@
         windowOpen: false,
         alarmActive: false,
         alarmTimer: 0,
+        detection: 0, // 0..1 progressive camera detection meter
+        visibility: 0.2, // 0..1 player visibility
+        inShadow: false,
       },
       switches: {
         secTerminal: false,
@@ -238,6 +241,31 @@
       let spotted = false;
       const px = player.data.x;
       const py = player.data.y;
+      const pState = player.data.state;
+      const sec = state.security;
+
+      // Check if player is inside a hiding/shadow zone
+      let inShadow = false;
+      for (const hz of map.hidingZones) {
+        if (px >= hz.x && px <= hz.x + hz.w && py >= hz.y && py <= hz.y + hz.h) {
+          inShadow = true;
+          break;
+        }
+      }
+      sec.inShadow = inShadow;
+
+      // Visibility depends on movement speed & shadow cover (running is much more noticeable)
+      const targetVis = inShadow
+        ? (pState === "running" ? 0.45 : 0.1)
+        : pState === "running"
+          ? 0.95
+          : pState === "walking"
+            ? 0.48
+            : 0.18;
+      sec.visibility += (targetVis - sec.visibility) * Math.min(1, dt * 8);
+
+      // Cameras detect farther when the player is running
+      const rangeMult = pState === "running" ? 1.18 : inShadow ? 0.52 : 1.0;
 
       for (const cam of map.cameras) {
         const angle = cam.baseAngle + Math.sin(state.elapsed * cam.speed) * cam.sweep;
@@ -246,7 +274,7 @@
         const dist = Math.hypot(dx, dy);
 
         let inside = false;
-        if (dist <= cam.range && dist > 6) {
+        if (dist <= cam.range * rangeMult && dist > 6) {
           let diff = Math.atan2(dy, dx) - angle;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
@@ -255,25 +283,31 @@
           }
         }
 
-        cam.alerted = inside && state.mode === "playing";
+        cam.alerted = inside && state.mode === "playing" && !inShadow;
         if (cam.alerted) spotted = true;
       }
 
-      const sec = state.security;
       if (spotted) {
-        if (!sec.alarmActive) {
-          showMessage("ALARM TRIGGERED — SPOTTED BY SECURITY CAMERA!", "warn", 2.8);
+        const fillRate = pState === "running" ? 2.4 : 0.95;
+        sec.detection = Math.min(1, sec.detection + dt * fillRate);
+        if (sec.detection >= 1) {
+          if (!sec.alarmActive) {
+            showMessage("ALARM TRIGGERED — SPOTTED BY SECURITY CAMERA!", "warn", 2.8);
+          }
+          sec.alarmActive = true;
+          sec.alarmTimer = 3.0;
+          callbacks.onAlarmChange?.(true);
         }
-        sec.alarmActive = true;
-        sec.alarmTimer = 3.0;
-        callbacks.onAlarmChange?.(true);
-      } else if (sec.alarmActive) {
-        sec.alarmTimer -= dt;
-        if (sec.alarmTimer <= 0) {
-          sec.alarmActive = false;
-          sec.alarmTimer = 0;
-          callbacks.onAlarmChange?.(false);
-          showMessage("ALARM CLEARED — REMAIN UNDETECTED", "info", 2.0);
+      } else {
+        sec.detection = Math.max(0, sec.detection - dt * 0.75);
+        if (sec.alarmActive) {
+          sec.alarmTimer -= dt;
+          if (sec.alarmTimer <= 0) {
+            sec.alarmActive = false;
+            sec.alarmTimer = 0;
+            callbacks.onAlarmChange?.(false);
+            showMessage("ALARM CLEARED — REMAIN UNDETECTED", "info", 2.0);
+          }
         }
       }
     }
