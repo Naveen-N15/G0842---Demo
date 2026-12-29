@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valut Timing — 2D Stealth Game</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>VALUT TIMING</h1>
+        <span class="phase-tag">PHASE 1</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">ZONE</span>
+          <span class="stat-value" id="hud-zone">LOBBY</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">STATUS</span>
+          <span class="stat-value status-standby" id="hud-status">STANDBY</span>
+        </div>
+        <button id="btn-pause" class="hud-btn" title="Pause (Esc)" hidden>PAUSE</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <!-- Title Overlay -->
+        <div id="overlay-title" class="overlay">
+          <div class="overlay-card">
+            <p class="eyebrow">2D STEALTH HEIST</p>
+            <h2 class="title">VALUT <span>TIMING</span></h2>
+            <p class="subtitle">
+              Dark Bank Environment &amp; Secure Vault Room Foundation.<br />
+              Press <strong>Enter</strong> or click below to enter the bank.
+            </p>
+            <div class="controls-hint">
+              <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move Camera / Preview</span>
+              <span><kbd>Esc</kbd> Pause</span>
+              <span><kbd>F3</kbd> Debug Info</span>
+            </div>
+            <button id="btn-start" class="primary-btn">ENTER BANK</button>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="overlay-pause" class="overlay" hidden>
+          <div class="overlay-card">
+            <p class="eyebrow">OPERATION PAUSED</p>
+            <h2 class="title small">VALUT <span>TIMING</span></h2>
+            <div class="overlay-actions">
+              <button id="btn-resume" class="primary-btn">RESUME</button>
+              <button id="btn-restart" class="secondary-btn">RESET VIEW</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom-bar">
+      <span>HTML5 Canvas &bull; 1280&times;720 Logical Resolution</span>
+      <span id="hud-fps">FPS: --</span>
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
