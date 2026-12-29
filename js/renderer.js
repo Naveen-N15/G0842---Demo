@@ -477,41 +477,69 @@
 
     function drawLasers(map, elapsed) {
       for (const lz of map.lasers) {
-        const cycle = ((elapsed + lz.phase) % lz.period) / lz.period;
-        const active = cycle < lz.duty;
+        const active = !!lz.active;
+        const warning = !!lz.warning;
+        const warnBlink = Math.sin(elapsed * 18) > 0;
 
-        // Always draw emitter nodes
-        ctx.fillStyle = active ? "#ef4444" : "#475569";
+        // Emitter nodes
+        let nodeColor = "#475569";
+        if (active) nodeColor = "#ef4444";
+        else if (warning) nodeColor = warnBlink ? "#f59e0b" : "#78350f";
+
+        ctx.fillStyle = nodeColor;
         ctx.beginPath();
-        ctx.arc(lz.x1, lz.y1, 4.5, 0, Math.PI * 2);
-        ctx.arc(lz.x2, lz.y2, 4.5, 0, Math.PI * 2);
+        ctx.arc(lz.x1, lz.y1, 5, 0, Math.PI * 2);
+        ctx.arc(lz.x2, lz.y2, 5, 0, Math.PI * 2);
         ctx.fill();
 
         if (!active) {
-          // Subtle dashed guide when powered down
+          // Subtle dashed guide or amber warning preview before reactivation
           ctx.save();
-          ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = warning
+            ? `rgba(245, 158, 11, ${warnBlink ? 0.65 : 0.2})`
+            : "rgba(148, 163, 184, 0.14)";
+          ctx.lineWidth = warning ? 1.5 : 1;
           ctx.setLineDash([4, 6]);
           ctx.beginPath();
           ctx.moveTo(lz.x1, lz.y1);
           ctx.lineTo(lz.x2, lz.y2);
           ctx.stroke();
+
+          if (warning && warnBlink) {
+            const mx = (lz.x1 + lz.x2) / 2;
+            const my = (lz.y1 + lz.y2) / 2;
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#f59e0b";
+            ctx.beginPath();
+            ctx.moveTo(mx, my - 6);
+            ctx.lineTo(mx + 6, my);
+            ctx.lineTo(mx, my + 6);
+            ctx.lineTo(mx - 6, my);
+            ctx.closePath();
+            ctx.fill();
+          }
           ctx.restore();
           continue;
         }
 
-        // Glow + core beam
+        // Red glowing laser beam (outer glow + bright core)
         const pulse = 0.72 + 0.28 * Math.sin(elapsed * 12 + lz.phase);
         ctx.save();
-        ctx.strokeStyle = `rgba(239, 68, 68, ${0.32 * pulse})`;
-        ctx.lineWidth = 7;
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.22 * pulse})`;
+        ctx.lineWidth = 12;
         ctx.beginPath();
         ctx.moveTo(lz.x1, lz.y1);
         ctx.lineTo(lz.x2, lz.y2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(254, 202, 202, ${0.9 * pulse})`;
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.55 * pulse})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(lz.x1, lz.y1);
+        ctx.lineTo(lz.x2, lz.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(254, 226, 226, ${0.95 * pulse})`;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(lz.x1, lz.y1);

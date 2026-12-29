@@ -73,6 +73,51 @@
       }
     }
 
+    function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function updateLasers() {
+      const sec = state.security;
+      let tripped = false;
+      const px = player.data.x;
+      const py = player.data.y;
+      const pr = player.data.r;
+
+      for (const lz of map.lasers) {
+        if (sec.windowOpen) {
+          // Lasers deactivate during the security reset access window
+          lz.active = false;
+          lz.warning = sec.remaining < 1.0; // Amber warning right before window closes
+        } else {
+          const cycle = ((state.elapsed + lz.phase) % lz.period) / lz.period;
+          lz.active = cycle < lz.duty;
+          lz.warning = !lz.active && cycle > 0.84;
+        }
+
+        if (lz.active && state.mode === "playing") {
+          const d = pointToSegmentDist(px, py, lz.x1, lz.y1, lz.x2, lz.y2);
+          if (d < pr - 2) {
+            tripped = true;
+          }
+        }
+      }
+
+      if (tripped) {
+        if (!sec.alarmActive) {
+          showMessage("LASER TRIPPED — SECURITY BREACH!", "warn", 2.8);
+        }
+        sec.alarmActive = true;
+        sec.alarmTimer = 3.0;
+        callbacks.onAlarmChange?.(true);
+      }
+    }
+
     function updateCameraDetection(dt) {
       let spotted = false;
       const px = player.data.x;
@@ -239,7 +284,10 @@
         }
         if (state.mode === "playing") {
           player.update(dt, keys);
+          updateLasers();
           updateCameraDetection(dt);
+        } else {
+          updateLasers();
         }
         updateCamera(dt);
       }
