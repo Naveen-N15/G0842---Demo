@@ -12,12 +12,16 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <h1>VALUT TIMING</h1>
-        <span class="phase-tag">PHASE 1</span>
+        <span class="phase-tag">PHASE 2</span>
       </div>
       <div class="hud-stats">
         <div class="stat">
+          <span class="stat-label">LEVEL</span>
+          <span class="stat-value" id="hud-level">01</span>
+        </div>
+        <div class="stat">
           <span class="stat-label">ZONE</span>
-          <span class="stat-value" id="hud-zone">LOBBY</span>
+          <span class="stat-value" id="hud-zone">MAIN LOBBY</span>
         </div>
         <div class="stat">
           <span class="stat-label">STATUS</span>
@@ -31,21 +35,171 @@
       <div class="canvas-frame">
         <canvas id="game-canvas" width="1280" height="720"></canvas>
 
-        <!-- Title Overlay -->
-        <div id="overlay-title" class="overlay">
-          <div class="overlay-card">
-            <p class="eyebrow">2D STEALTH HEIST</p>
-            <h2 class="title">VALUT <span>TIMING</span></h2>
-            <p class="subtitle">
-              Dark Bank Environment &amp; Secure Vault Room Foundation.<br />
-              Press <strong>Enter</strong> or click below to enter the bank.
-            </p>
-            <div class="controls-hint">
-              <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move Camera / Preview</span>
-              <span><kbd>Esc</kbd> Pause</span>
-              <span><kbd>F3</kbd> Debug Info</span>
+        <!-- Cinematic Menu Background FX -->
+        <div id="menu-fx" class="menu-fx" aria-hidden="true">
+          <div class="fx-vignette"></div>
+          <div class="fx-spotlight"></div>
+          <div class="fx-scanlines"></div>
+          <div class="fx-laser fx-laser-1"></div>
+          <div class="fx-laser fx-laser-2"></div>
+        </div>
+
+        <!-- Main Menu Overlay -->
+        <div id="overlay-title" class="overlay menu-overlay">
+          <div class="menu-container">
+            <div class="menu-header">
+              <p class="eyebrow">2D STEALTH HEIST &bull; OPERATION NIGHTFALL</p>
+              <h2 class="title glow-title">VALUT <span>TIMING</span></h2>
+              <p class="menu-tagline">Infiltrate the bank. Beat the clock. Crack the vault.</p>
             </div>
-            <button id="btn-start" class="primary-btn">ENTER BANK</button>
+
+            <nav class="menu-nav" aria-label="Main Menu">
+              <button id="btn-play" class="menu-btn primary">
+                <span class="btn-index">01</span>
+                <span class="btn-label">PLAY GAME</span>
+                <span class="btn-arrow">&rsaquo;</span>
+              </button>
+              <button id="btn-levels" class="menu-btn">
+                <span class="btn-index">02</span>
+                <span class="btn-label">LEVEL SELECTION</span>
+                <span class="btn-arrow">&rsaquo;</span>
+              </button>
+              <button id="btn-instructions" class="menu-btn">
+                <span class="btn-index">03</span>
+                <span class="btn-label">INSTRUCTIONS</span>
+                <span class="btn-arrow">&rsaquo;</span>
+              </button>
+              <button id="btn-settings" class="menu-btn">
+                <span class="btn-index">04</span>
+                <span class="btn-label">SETTINGS</span>
+                <span class="btn-arrow">&rsaquo;</span>
+              </button>
+              <button id="btn-exit" class="menu-btn danger">
+                <span class="btn-index">05</span>
+                <span class="btn-label">EXIT</span>
+                <span class="btn-arrow">&rsaquo;</span>
+              </button>
+            </nav>
+
+            <div class="menu-footer-meta">
+              <span id="selected-level-badge">SELECTED: 01 &mdash; NIGHT LOBBY</span>
+              <span>PRESS <kbd>ENTER</kbd> TO DEPLOY</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Selection Modal -->
+        <div id="overlay-levels" class="overlay modal-overlay" hidden>
+          <div class="overlay-card modal-card">
+            <p class="eyebrow">SELECT OPERATION</p>
+            <h2 class="title small">LEVEL <span>SELECTION</span></h2>
+            <div class="level-grid">
+              <button class="level-card selected" data-level="1" data-name="NIGHT LOBBY">
+                <span class="level-num">01</span>
+                <span class="level-name">Night Lobby</span>
+                <span class="level-diff diff-easy">STANDARD</span>
+                <span class="level-desc">Outer hall reconnaissance &amp; teller breach.</span>
+              </button>
+              <button class="level-card" data-level="2" data-name="SECURITY WING">
+                <span class="level-num">02</span>
+                <span class="level-name">Security Wing</span>
+                <span class="level-diff diff-med">ELEVATED</span>
+                <span class="level-desc">Disable cameras &amp; slip past control desks.</span>
+              </button>
+              <button class="level-card" data-level="3" data-name="INNER VAULT">
+                <span class="level-num">03</span>
+                <span class="level-name">Inner Vault</span>
+                <span class="level-diff diff-hard">EXTREME</span>
+                <span class="level-desc">Time the laser grid &amp; extract the core.</span>
+              </button>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-levels-play" class="primary-btn">DEPLOY LEVEL</button>
+              <button id="btn-levels-back" class="secondary-btn">BACK</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Instructions Modal -->
+        <div id="overlay-instructions" class="overlay modal-overlay" hidden>
+          <div class="overlay-card modal-card">
+            <p class="eyebrow">MISSION BRIEFING</p>
+            <h2 class="title small">INSTRUCT<span>IONS</span></h2>
+            <div class="briefing-list">
+              <div class="briefing-item">
+                <span class="briefing-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows</span>
+                <span>Pan camera &amp; scout the dark bank environment.</span>
+              </div>
+              <div class="briefing-item">
+                <span class="briefing-keys"><kbd>Esc</kbd> / <kbd>P</kbd></span>
+                <span>Pause or resume the current operation.</span>
+              </div>
+              <div class="briefing-item">
+                <span class="briefing-keys"><kbd>F3</kbd></span>
+                <span>Toggle tactical debug grid, FPS &amp; coordinates.</span>
+              </div>
+              <div class="briefing-item">
+                <span class="briefing-keys"><kbd>Enter</kbd></span>
+                <span>Quick-deploy into the currently selected level.</span>
+              </div>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-instructions-back" class="primary-btn">GOT IT</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div id="overlay-settings" class="overlay modal-overlay" hidden>
+          <div class="overlay-card modal-card">
+            <p class="eyebrow">SYSTEM PREFERENCES</p>
+            <h2 class="title small">SET<span>TINGS</span></h2>
+            <div class="settings-list">
+              <label class="setting-row">
+                <span>Ambient Flicker Effects</span>
+                <input type="checkbox" id="opt-flicker" checked />
+              </label>
+              <label class="setting-row">
+                <span>Show Debug Grid &amp; Info</span>
+                <input type="checkbox" id="opt-debug" />
+              </label>
+              <label class="setting-row">
+                <span>Show FPS Counter</span>
+                <input type="checkbox" id="opt-fps" checked />
+              </label>
+              <label class="setting-row">
+                <span>Camera Pan Speed</span>
+                <input type="range" id="opt-speed" min="150" max="450" step="10" value="280" />
+              </label>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-settings-back" class="primary-btn">SAVE &amp; BACK</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exit Confirmation Modal -->
+        <div id="overlay-exit" class="overlay modal-overlay" hidden>
+          <div class="overlay-card">
+            <p class="eyebrow">ABORT OPERATION</p>
+            <h2 class="title small">EXIT <span>GAME?</span></h2>
+            <p class="subtitle">Are you sure you want to leave the bank terminal?</p>
+            <div class="overlay-actions">
+              <button id="btn-exit-confirm" class="danger-btn">EXIT</button>
+              <button id="btn-exit-cancel" class="secondary-btn">CANCEL</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Session Ended Overlay -->
+        <div id="overlay-exited" class="overlay modal-overlay" hidden>
+          <div class="overlay-card">
+            <p class="eyebrow">DISCONNECTED</p>
+            <h2 class="title small">SESSION <span>CLOSED</span></h2>
+            <p class="subtitle">You have safely exited Valut Timing.</p>
+            <div class="overlay-actions">
+              <button id="btn-relaunch" class="primary-btn">RETURN TO MENU</button>
+            </div>
           </div>
         </div>
 
@@ -57,6 +211,7 @@
             <div class="overlay-actions">
               <button id="btn-resume" class="primary-btn">RESUME</button>
               <button id="btn-restart" class="secondary-btn">RESET VIEW</button>
+              <button id="btn-to-menu" class="secondary-btn">MAIN MENU</button>
             </div>
           </div>
         </div>
