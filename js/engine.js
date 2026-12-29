@@ -145,6 +145,10 @@
 
       if (target.type === "panel" && target.ref.id === "panel-office") {
         if (!state.switches.powerSwitch) {
+          if (state.level >= 2 && (!state.switches.secTerminal || !state.switches.controlConsole)) {
+            showMessage("SEQUENCE ERROR — SECURITY WING (TERMINAL & CONSOLE) FIRST", "warn", 2.4);
+            return;
+          }
           if (state.resources.switchActivations <= 0) {
             showMessage("NO SWITCH ACTIVATIONS LEFT", "warn", 2.0);
             return;
@@ -169,6 +173,10 @@
 
       if (target.type === "console") {
         if (!state.switches.controlConsole) {
+          if (state.level >= 2 && !state.switches.secTerminal) {
+            showMessage("SEQUENCE ERROR — ACTIVATE SECURITY TERMINAL FIRST", "warn", 2.4);
+            return;
+          }
           if (state.resources.switchActivations <= 0) {
             showMessage("NO SWITCH ACTIVATIONS LEFT", "warn", 2.0);
             return;
@@ -179,7 +187,7 @@
           showMessage(
             allSwitchesActive()
               ? "CONTROL SYSTEM SYNCED — VAULT READY FOR RESET WINDOW!"
-              : "CONTROL SYSTEM SYNCED — VAULT RELAY LINKED",
+              : "CONTROL SYSTEM SYNCED — NEXT: OFFICE POWER SWITCH",
             "safe",
             2.6
           );
@@ -488,11 +496,11 @@
         state.tutorial.step = 1;
         state.tutorial.hasMoved = false;
       } else {
-        state.security.lockDuration = levelNum === 2 ? 7.0 : 8.0;
-        state.security.windowDuration = levelNum === 2 ? 3.5 : 2.8;
-        state.resources.tokens = 2;
+        state.security.lockDuration = levelNum === 2 ? 7.5 : 8.5;
+        state.security.windowDuration = levelNum === 2 ? 3.0 : 2.6;
+        state.resources.tokens = levelNum === 2 ? 2 : 1;
         state.resources.switchActivations = 3;
-        state.resources.attempts = 3;
+        state.resources.attempts = levelNum === 2 ? 2 : 2;
         state.switches.secTerminal = false;
         state.switches.controlConsole = false;
         state.switches.powerSwitch = false;
