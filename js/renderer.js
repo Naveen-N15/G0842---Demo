@@ -1,13 +1,14 @@
 /**
- * Valut Timing — Phase 1
- * 2D Canvas renderer for the dark bank environment & secure vault room.
+ * Valut Timing — Phase 3
+ * Detailed 2D Canvas renderer for the bank vault environment, security panels,
+ * animated laser barriers, sweeping surveillance cameras, emergency lights,
+ * central control system, and collision boundary debug view.
  */
 (function (global) {
   function createRenderer(canvas, config) {
     const ctx = canvas.getContext("2d");
     const { width: LW, height: LH } = config.canvas;
 
-    // Pre-generate subtle floating dust motes for atmosphere
     const dustMotes = [];
     for (let i = 0; i < config.atmosphere.dustCount; i++) {
       dustMotes.push({
@@ -52,7 +53,6 @@
         }
       }
 
-      // Subtle grout lines
       ctx.strokeStyle = grout;
       ctx.lineWidth = 1;
       for (let col = startCol; col <= endCol; col++) {
@@ -67,7 +67,6 @@
         ctx.lineTo(x + w, row * tileSize + 0.5);
         ctx.stroke();
       }
-
       ctx.restore();
     }
 
@@ -75,27 +74,22 @@
       const c = config.colors;
       const T = map.tileSize;
 
-      // Lobby marble floor
       const lobby = map.zones.find((z) => z.id === "lobby");
       drawTiledFloor(lobby.x, lobby.y, lobby.w, lobby.h, T, c.lobbyFloorA, c.lobbyFloorB, "rgba(148,163,184,0.04)");
 
-      // Main corridor
       const hall = map.zones.find((z) => z.id === "hallway");
       drawTiledFloor(hall.x, hall.y, hall.w, hall.h, T, c.hallwayFloorA, c.hallwayFloorB, "rgba(148,163,184,0.035)");
 
-      // Security wing
       const sec = map.zones.find((z) => z.id === "security");
-      drawTiledFloor(sec.x, sec.y, sec.w, sec.h, T / 2, c.securityFloorA, c.securityFloorB, "rgba(56,189,248,0.04)");
+      drawTiledFloor(sec.x, sec.y, sec.w, sec.h, T / 2, c.securityFloorA, c.securityFloorB, "rgba(56,189,248,0.045)");
 
-      // Manager office
       const office = map.zones.find((z) => z.id === "office");
       drawTiledFloor(office.x, office.y, office.w, office.h, T, "#1a1718", "#201b1b", "rgba(232,184,75,0.035)");
 
-      // Secure vault room (brushed dark steel)
       const vault = map.zones.find((z) => z.id === "vault");
       drawTiledFloor(vault.x, vault.y, vault.w, vault.h, T, c.vaultFloorA, c.vaultFloorB, "rgba(148,163,184,0.08)");
 
-      // Vault inner safety border stripe
+      // Vault inner safety border
       ctx.save();
       ctx.strokeStyle = "rgba(232, 184, 75, 0.35)";
       ctx.lineWidth = 2;
@@ -103,7 +97,7 @@
       ctx.strokeRect(vault.x + 28, vault.y + 28, vault.w - 56, vault.h - 56);
       ctx.restore();
 
-      // Grand crimson runner carpet leading from entry to vault door
+      // Crimson runner carpet
       const cp = map.props.carpet;
       ctx.fillStyle = c.carpet;
       ctx.fillRect(cp.x, cp.y, cp.w, cp.h);
@@ -111,7 +105,6 @@
       ctx.lineWidth = 3;
       ctx.strokeRect(cp.x + 6, cp.y + 6, cp.w - 12, cp.h - 12);
 
-      // Subtle carpet diamond pattern
       ctx.strokeStyle = "rgba(232, 184, 75, 0.14)";
       ctx.lineWidth = 1;
       const cx = cp.x + cp.w / 2;
@@ -125,7 +118,7 @@
         ctx.stroke();
       }
 
-      // Entry mat / extraction marker
+      // Entry / exit mat
       const em = map.props.entryMat;
       ctx.fillStyle = "rgba(34, 197, 94, 0.12)";
       ctx.fillRect(em.x, em.y, em.w, em.h);
@@ -133,40 +126,65 @@
       ctx.lineWidth = 1.5;
       ctx.strokeRect(em.x, em.y, em.w, em.h);
 
-      // Subtle etched floor labels
+      // Floor labels
       ctx.save();
       ctx.font = "700 11px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.38)";
       ctx.fillText("SECURITY WING", sec.x + sec.w / 2, sec.y + sec.h - 22);
       ctx.fillText("MANAGER OFFICE", office.x + office.w / 2, office.y + office.h - 22);
-      ctx.fillStyle = "rgba(232, 184, 75, 0.5)";
+      ctx.fillStyle = "rgba(232, 184, 75, 0.55)";
       ctx.fillText("SECURE VAULT", vault.x + vault.w / 2, vault.y + vault.h - 32);
-      ctx.fillStyle = "rgba(34, 197, 94, 0.6)";
+      ctx.fillStyle = "rgba(34, 197, 94, 0.65)";
       ctx.fillText("ENTRY / EXIT", em.x + em.w / 2, em.y - 8);
       ctx.restore();
+    }
+
+    function drawControlSystem(cs, elapsed) {
+      // Shadow & console desk
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.fillRect(cs.x + 4, cs.y + 5, cs.w, cs.h);
+      ctx.fillStyle = "#182230";
+      ctx.fillRect(cs.x, cs.y, cs.w, cs.h);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cs.x, cs.y, cs.w, cs.h);
+
+      // Glowing monitor bank
+      const monitorCount = 4;
+      const gap = 10;
+      const mw = (cs.w - gap * (monitorCount + 1)) / monitorCount;
+      for (let i = 0; i < monitorCount; i++) {
+        const mx = cs.x + gap + i * (mw + gap);
+        const my = cs.y + 10;
+        ctx.fillStyle = "#08121e";
+        ctx.fillRect(mx, my, mw, 22);
+        const active = Math.sin(elapsed * 2.2 + i * 1.4) > -0.6;
+        ctx.fillStyle = i === 2
+          ? "rgba(232, 184, 75, 0.45)"
+          : active ? "rgba(56, 189, 248, 0.5)" : "rgba(56, 189, 248, 0.18)";
+        ctx.fillRect(mx + 2, my + 2, mw - 4, 18);
+
+        // Mini scan line inside screen
+        const scanY = my + 2 + ((elapsed * 24 + i * 7) % 16);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+        ctx.fillRect(mx + 2, scanY, mw - 4, 1.5);
+      }
+
+      // Status LED bar
+      for (let i = 0; i < 6; i++) {
+        const on = Math.sin(elapsed * 4 + i * 0.9) > 0;
+        ctx.fillStyle = i < 4 ? (on ? "#22c55e" : "#14532d") : (on ? "#e8b84b" : "#713f12");
+        ctx.beginPath();
+        ctx.arc(cs.x + 18 + i * 18, cs.y + 42, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     function drawProps(map, elapsed) {
       const c = config.colors;
 
-      // Security control desks
-      for (const desk of map.props.securityDesks) {
-        ctx.fillStyle = "rgba(0,0,0,0.4)";
-        ctx.fillRect(desk.x + 4, desk.y + 5, desk.w, desk.h);
-        ctx.fillStyle = "#1b2430";
-        ctx.fillRect(desk.x, desk.y, desk.w, desk.h);
-        ctx.strokeStyle = "#334155";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(desk.x, desk.y, desk.w, desk.h);
-
-        // Glowing monitor screens
-        for (let i = 0; i < 3; i++) {
-          const mx = desk.x + 14 + i * 34;
-          ctx.fillStyle = i === 1 ? "rgba(56,189,248,0.65)" : "rgba(56,189,248,0.35)";
-          ctx.fillRect(mx, desk.y + 10, 24, 12);
-        }
-      }
+      drawControlSystem(map.controlSystem, elapsed);
 
       // Manager mahogany desk
       const od = map.props.officeDesk;
@@ -177,7 +195,6 @@
       ctx.strokeStyle = c.deskTrim;
       ctx.lineWidth = 2;
       ctx.strokeRect(od.x, od.y, od.w, od.h);
-      // Desk blotter
       ctx.fillStyle = "#111827";
       ctx.fillRect(od.x + 36, od.y + 12, 78, 28);
 
@@ -189,7 +206,6 @@
         ctx.lineWidth = 1.5;
         ctx.strokeRect(bank.x, bank.y, bank.w, bank.h);
 
-        // Box grid lines
         ctx.strokeStyle = "rgba(15, 23, 42, 0.7)";
         ctx.lineWidth = 1;
         if (bank.w > bank.h) {
@@ -209,33 +225,6 @@
         }
       }
 
-      // Vault security laser preview line (softly pulsing)
-      const pulse = 0.45 + 0.35 * Math.sin(elapsed * 2.6);
-      for (const laser of map.props.laserAnchors) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(239, 68, 68, ${pulse * 0.35})`;
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(laser.x1, laser.y1);
-        ctx.lineTo(laser.x2, laser.y2);
-        ctx.stroke();
-
-        ctx.strokeStyle = `rgba(252, 129, 129, ${pulse})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(laser.x1, laser.y1);
-        ctx.lineTo(laser.x2, laser.y2);
-        ctx.stroke();
-
-        // Emitter nodes
-        ctx.fillStyle = "#ef4444";
-        ctx.beginPath();
-        ctx.arc(laser.x1, laser.y1, 4, 0, Math.PI * 2);
-        ctx.arc(laser.x2, laser.y2, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
       // Golden Vault Core Pedestal
       const core = map.props.vaultCore;
       const coreGlow = 0.8 + 0.2 * Math.sin(elapsed * 2.0);
@@ -249,7 +238,6 @@
       ctx.arc(core.x, core.y, core.r * 2.4, 0, Math.PI * 2);
       ctx.fill();
 
-      // Octagonal steel pedestal
       ctx.fillStyle = "#111827";
       ctx.beginPath();
       ctx.arc(core.x, core.y, core.r, 0, Math.PI * 2);
@@ -258,7 +246,6 @@
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Rotating inner vault ring
       ctx.translate(core.x, core.y);
       ctx.rotate(elapsed * 0.45);
       ctx.strokeStyle = "rgba(232, 184, 75, 0.7)";
@@ -269,7 +256,6 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Center diamond artifact
       ctx.fillStyle = "#f7d98b";
       ctx.beginPath();
       ctx.moveTo(0, -10);
@@ -283,9 +269,7 @@
 
     function drawWalls(map) {
       const c = config.colors;
-
       for (const w of map.walls) {
-        // Drop shadow
         ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
         ctx.fillRect(w.x + 5, w.y + 6, w.w, w.h);
 
@@ -314,7 +298,6 @@
         }
       }
 
-      // Marble lobby pillars
       for (const p of map.pillars) {
         ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
         ctx.beginPath();
@@ -336,47 +319,185 @@
       }
     }
 
-    function drawVaultDoor(map, elapsed) {
-      const vd = map.vaultDoor;
-      const cx = vd.x + vd.w / 2;
-      const cy = vd.y + vd.h / 2;
+    function drawDoors(map, elapsed) {
+      for (const d of map.doors) {
+        if (d.kind === "vault") {
+          const cx = d.x + d.w / 2;
+          const cy = d.y + d.h / 2;
 
-      // Steel door slab
-      ctx.fillStyle = "#334155";
-      ctx.fillRect(vd.x, vd.y, vd.w, vd.h);
-      ctx.strokeStyle = "#94a3b8";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(vd.x, vd.y, vd.w, vd.h);
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(d.x, d.y, d.w, d.h);
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(d.x, d.y, d.w, d.h);
 
-      // Locking bolts
-      ctx.fillStyle = "#cbd5e1";
-      for (let i = 0; i < 4; i++) {
-        ctx.fillRect(vd.x + 12 + i * 26, vd.y + 6, 12, 4);
-        ctx.fillRect(vd.x + 12 + i * 26, vd.y + vd.h - 10, 12, 4);
+          ctx.fillStyle = "#cbd5e1";
+          for (let i = 0; i < 4; i++) {
+            ctx.fillRect(d.x + 12 + i * 26, d.y + 6, 12, 4);
+            ctx.fillRect(d.x + 12 + i * 26, d.y + d.h - 10, 12, 4);
+          }
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#e8b84b";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          const ledOn = Math.sin(elapsed * 3.0) > -0.2;
+          ctx.fillStyle = d.locked ? (ledOn ? "#ef4444" : "#7f1d1d") : "#22c55e";
+          ctx.beginPath();
+          ctx.arc(0, 0, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          // Interior security sliding door frame
+          ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+          ctx.fillRect(d.x, d.y, d.w, d.h);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 4]);
+          ctx.strokeRect(d.x, d.y, d.w, d.h);
+          ctx.setLineDash([]);
+        }
       }
+    }
 
-      // Central circular lock wheel
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.fillStyle = "#1e293b";
-      ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#e8b84b";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+    function drawSecurityPanels(map, elapsed) {
+      for (const p of map.securityPanels) {
+        ctx.save();
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(p.x - 8, p.y - 6, 16, 12);
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(p.x - 8, p.y - 6, 16, 12);
 
-      // Slow lock-status LED pulse
-      const ledOn = Math.sin(elapsed * 3.0) > -0.2;
-      ctx.fillStyle = vd.locked ? (ledOn ? "#ef4444" : "#7f1d1d") : "#22c55e";
-      ctx.beginPath();
-      ctx.arc(0, 0, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+        const blink = Math.sin(elapsed * 4 + p.x) > 0;
+        let ledColor = "#22c55e";
+        if (p.status === "locked") ledColor = blink ? "#ef4444" : "#7f1d1d";
+        else if (p.status === "standby") ledColor = blink ? "#e8b84b" : "#713f12";
+
+        ctx.fillStyle = ledColor;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawLasers(map, elapsed) {
+      for (const lz of map.lasers) {
+        const cycle = ((elapsed + lz.phase) % lz.period) / lz.period;
+        const active = cycle < lz.duty;
+
+        // Always draw emitter nodes
+        ctx.fillStyle = active ? "#ef4444" : "#475569";
+        ctx.beginPath();
+        ctx.arc(lz.x1, lz.y1, 4.5, 0, Math.PI * 2);
+        ctx.arc(lz.x2, lz.y2, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (!active) {
+          // Subtle dashed guide when powered down
+          ctx.save();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 6]);
+          ctx.beginPath();
+          ctx.moveTo(lz.x1, lz.y1);
+          ctx.lineTo(lz.x2, lz.y2);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
+        // Glow + core beam
+        const pulse = 0.72 + 0.28 * Math.sin(elapsed * 12 + lz.phase);
+        ctx.save();
+        ctx.strokeStyle = `rgba(239, 68, 68, ${0.32 * pulse})`;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(lz.x1, lz.y1);
+        ctx.lineTo(lz.x2, lz.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(254, 202, 202, ${0.9 * pulse})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(lz.x1, lz.y1);
+        ctx.lineTo(lz.x2, lz.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawCameras(map, elapsed) {
+      for (const cam of map.cameras) {
+        const angle = cam.baseAngle + Math.sin(elapsed * cam.speed) * cam.sweep;
+
+        // Vision cone
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cam.x, cam.y);
+        ctx.arc(cam.x, cam.y, cam.range, angle - cam.fov / 2, angle + cam.fov / 2);
+        ctx.closePath();
+
+        const g = ctx.createRadialGradient(cam.x, cam.y, 8, cam.x, cam.y, cam.range);
+        g.addColorStop(0, "rgba(56, 189, 248, 0.22)");
+        g.addColorStop(0.7, "rgba(56, 189, 248, 0.08)");
+        g.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.2)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Camera housing
+        ctx.translate(cam.x, cam.y);
+        ctx.rotate(angle);
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(-5, -4, 14, 8);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-5, -4, 14, 8);
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(9, 0, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawEmergencyLights(map, elapsed) {
+      for (const em of map.emergencyLights) {
+        const pulse = Math.max(0, Math.sin(elapsed * em.speed + em.phase));
+        const rgb = em.color === "red" ? "239, 68, 68" : "245, 158, 11";
+
+        if (pulse > 0.05) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const g = ctx.createRadialGradient(em.x, em.y, 2, em.x, em.y, 70 * (0.6 + 0.4 * pulse));
+          g.addColorStop(0, `rgba(${rgb}, ${0.28 * pulse})`);
+          g.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(em.x, em.y, 70, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Beacon housing
+        ctx.fillStyle = `rgba(${rgb}, ${0.35 + 0.65 * pulse})`;
+        ctx.beginPath();
+        ctx.arc(em.x, em.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     function drawLightingAndAtmosphere(map, elapsed) {
-      // Additive soft floor light pools
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (const light of map.props.lights) {
@@ -394,7 +515,6 @@
       }
       ctx.restore();
 
-      // Drifting dust motes
       ctx.save();
       for (const d of dustMotes) {
         ctx.fillStyle = `rgba(226, 232, 240, ${d.alpha})`;
@@ -404,7 +524,6 @@
       }
       ctx.restore();
 
-      // Screen-space vignette for moody bank tension
       const vGrad = ctx.createRadialGradient(LW / 2, LH / 2, LW * 0.24, LW / 2, LH / 2, LW * 0.68);
       vGrad.addColorStop(0, "rgba(5, 7, 11, 0)");
       vGrad.addColorStop(1, `rgba(2, 4, 8, ${config.atmosphere.vignetteStrength})`);
@@ -414,7 +533,8 @@
 
     function drawDebugOverlay(state, map) {
       ctx.save();
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.09)";
+      // Tile grid
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
       ctx.lineWidth = 1;
       for (let x = 0; x <= LW; x += map.tileSize) {
         ctx.beginPath();
@@ -429,10 +549,25 @@
         ctx.stroke();
       }
 
-      ctx.fillStyle = "rgba(7, 11, 18, 0.78)";
-      ctx.fillRect(14, 14, 250, 74);
+      // Solid collision boundaries
+      ctx.translate(-state.camera.x, -state.camera.y);
+      ctx.strokeStyle = "rgba(34, 197, 94, 0.6)";
+      ctx.lineWidth = 1.5;
+      for (const r of map.getSolidRects()) {
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+      }
+      for (const p of map.pillars) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+      // Stats box
+      ctx.fillStyle = "rgba(7, 11, 18, 0.82)";
+      ctx.fillRect(14, 14, 270, 76);
       ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-      ctx.strokeRect(14, 14, 250, 74);
+      ctx.strokeRect(14, 14, 270, 76);
 
       ctx.font = "12px Consolas, monospace";
       ctx.fillStyle = "#38bdf8";
@@ -446,7 +581,6 @@
     function render(map, state, dt) {
       updateDust(dt);
 
-      // Clear background
       ctx.fillStyle = config.colors.voidBg;
       ctx.fillRect(0, 0, LW, LH);
 
@@ -454,8 +588,12 @@
       ctx.translate(-state.camera.x, -state.camera.y);
       drawZones(map);
       drawProps(map, state.elapsed);
+      drawCameras(map, state.elapsed);
+      drawLasers(map, state.elapsed);
       drawWalls(map);
-      drawVaultDoor(map, state.elapsed);
+      drawDoors(map, state.elapsed);
+      drawSecurityPanels(map, state.elapsed);
+      drawEmergencyLights(map, state.elapsed);
       ctx.restore();
 
       drawLightingAndAtmosphere(map, state.elapsed);
